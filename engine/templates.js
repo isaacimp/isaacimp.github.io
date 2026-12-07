@@ -146,8 +146,8 @@ ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${foote
 </header>
 
 <div class="plate-wrap" data-dome-toggle title="Click dome for day / night">
-<img class="plate-light" src="/img/cenotaph-day.jpg" alt="Architectural cross-section of the Cenotaph for Newton, daylight">
-<img class="plate-dark" src="/img/cenotaph-night.jpg" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
+<img class="plate-light" src="/img/cenotaph-day.jpg" decoding="sync" fetchpriority="high" alt="Architectural cross-section of the Cenotaph for Newton, daylight">
+<img class="plate-dark" src="/img/cenotaph-night.jpg" decoding="sync" fetchpriority="high" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
 <div class="dome-stars" aria-hidden="true">${DOME_STARS}</div>
 </div>
 

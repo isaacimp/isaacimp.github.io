@@ -1,10 +1,10 @@
 :root {
-  --light-paper: #f7f5ee;
-  --light-ink: #161512;
-  --light-muted: #625f57;
+  --light-paper: #ffffff;
+  --light-ink: #111111;
+  --light-muted: #5c5c58;
   --light-blue: #1d4ed8;
   --light-yellow: #dfa600;
-  --light-line: #e0dcd0;
+  --light-line: #e5e5e2;
 
   --dark-paper: #141510;
   --dark-ink: #ece9e1;
@@ -128,8 +128,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   -webkit-mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 84%, transparent 100%);
   mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 84%, transparent 100%);
 }
-.plate-light { mix-blend-mode: multiply; transition: opacity 0.35s ease; }
-.plate-dark { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease; }
+.plate-light { opacity: 1; }
+.plate-dark { position: absolute; inset: 0; opacity: 0; }
 
 :root[data-theme="dark"] .plate-light { opacity: 0; }
 :root[data-theme="dark"] .plate-dark { opacity: 1; }
@@ -142,7 +142,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   position: absolute;
   left: 33%; top: 14%; width: 34%; height: 54%;
   border-radius: 50%; overflow: hidden; pointer-events: none;
-  opacity: 0; transition: opacity 0.6s ease;
+  opacity: 0;
 }
 :root[data-theme="dark"] .dome-stars { opacity: 1; }
 @media (prefers-color-scheme: dark) {
@@ -351,7 +351,7 @@ pre code { padding: 0; background: none; }
 .tag { scroll-margin-top: 1rem; }
 
 @view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.14s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
 
 @media (max-width: 42rem) {
   .two-col { grid-template-columns: 1fr; gap: 1.6rem; }
@@ -366,7 +366,7 @@ pre code { padding: 0; background: none; }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   .star { animation: none; opacity: 0.6; }
-  .term.show .tip, .plate-light, .plate-dark, .dome-stars { transition: none; }
+  .term.show .tip { transition: none; }
 }
 
 @media (forced-colors: active) {
