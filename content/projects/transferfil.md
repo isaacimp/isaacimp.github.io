@@ -1,25 +1,10 @@
 ---
 title: transferfil.es
 date: 2026-10-14
-description: Smooth and private WiFi file share.
+description: Smooth and private Wi-Fi file sharing.
 url: https://transferfil.es
 order: 1
-robots: "noindex, follow"
 ---
 ![Screenshot of transferfil.es](/img/projects/transfer-1.jpg)
 
-## What it is
-
-Smooth and private WiFi file share.
-
-## How to use it
-
-_To write._
-
-## How I made it
-
-_To write._
-
-## Notes
-
-_To write._
+Smooth and private peer-to-peer Wi-Fi file sharing between devices on the same network, with no accounts or cloud upload.

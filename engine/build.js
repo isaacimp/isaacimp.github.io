@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { marked } = require('marked');
-const { readFile, readFolder, writeFile, stripTags, readingMinutes, addHeadingIds, escapeHtml } = require('./lib');
+const { readFile, readFolder, parseNowLog, writeFile, stripTags, readingMinutes, addHeadingIds, escapeHtml } = require('./lib');
 const createTemplates = require('./templates');
 
 const root = path.resolve(__dirname, '..');
@@ -18,8 +18,7 @@ const byOrder = (a, b) => a.order - b.order || byDate(a, b);
 const collections = [
   { dir: 'articles', title: 'Articles', index: '/articles/', url: slug => `/${slug}.html`, showDate: true, sort: byDate },
   { dir: 'posts', title: 'Posts', index: '/posts/', url: slug => `/posts/${slug}.html`, showDate: true, sort: byDate },
-  { dir: 'projects', title: 'Projects', index: '/projects/', url: slug => `/projects/${slug}.html`, sort: byOrder },
-  { dir: 'now', title: 'Now', index: '/now/', sort: byDate }
+  { dir: 'projects', title: 'Projects', index: '/projects/', url: slug => `/projects/${slug}.html`, sort: byOrder }
 ];
 
 const errors = [];
@@ -37,18 +36,17 @@ const markTerms = markdown => markdown.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (
 const render = markdown => marked.parse(markTerms(markdown), { gfm: true })
   .replace(/<li><input ((?:checked="" )?)disabled="" type="checkbox">([\s\S]*?)<\/li>/g, '<li class="task"><label><input $1disabled type="checkbox">$2</label></li>');
 
-function add(urlPath, html, robots) {
+function add(urlPath, html, robots, unlisted) {
   const file = urlPath.endsWith('/') ? `${urlPath.slice(1)}index.html` : urlPath.slice(1);
   if (output.has(file)) throw new Error(`two pages write ${file}`);
   output.set(file, html);
-  if (!robots && urlPath !== '/404.html') listed.push(urlPath);
+  if (!robots && !unlisted && urlPath !== '/404.html') listed.push(urlPath);
 }
 
 function toDoc({ slug, data, body }, collection) {
-  const isNow = collection.dir === 'now';
-  const date = data.date || (isNow ? slug : '');
-  if (!isNow && !data.title) throw new Error('missing title');
-  if ((collection.showDate || isNow) && !/^\d{4}-\d{2}(-\d{2})?$/.test(date)) throw new Error(`date "${date}" is not like 2026-10-28`);
+  const date = data.date || '';
+  if (!data.title) throw new Error('missing title');
+  if (collection.showDate && !/^\d{4}-\d{2}(-\d{2})?$/.test(date)) throw new Error(`date "${date}" is not like 2026-10-28`);
   const { html, headings } = addHeadingIds(render(body));
   return {
     slug,
@@ -57,10 +55,11 @@ function toDoc({ slug, data, body }, collection) {
     description: data.description,
     tags: data.tags || [],
     robots: data.robots,
+    unlisted: Boolean(data.unlisted),
     url: data.url,
     download: data.download,
     order: data.order === undefined ? 999 : Number(data.order),
-    path: collection.url ? collection.url(slug) : null,
+    path: collection.url(slug),
     minutes: readingMinutes(html),
     headings,
     html
@@ -81,8 +80,28 @@ function load(collection) {
   return { collection, introHtml: intro, introText: stripTags(intro) || undefined, docs };
 }
 
+function loadNow() {
+  const file = path.join(contentDir, 'now.md');
+  const parsed = readFile(file);
+  const { intro, entries } = parseNowLog(parsed.body);
+  const docs = entries
+    .map(entry => ({
+      slug: entry.slug,
+      date: entry.date,
+      html: render(entry.body)
+    }))
+    .sort(byDate);
+  const introHtml = intro ? render(intro).trim() : '';
+  return {
+    collection: { dir: 'now', title: parsed.data.title || 'Now', index: '/now/' },
+    introHtml,
+    introText: parsed.data.description || stripTags(introHtml) || undefined,
+    docs
+  };
+}
+
 function loadPages() {
-  return readFolder(contentDir).map(({ slug, data, body }) => ({
+  return readFolder(contentDir, ['now.md']).map(({ slug, data, body }) => ({
     title: data.title,
     description: data.description,
     robots: data.robots,
@@ -91,13 +110,10 @@ function loadPages() {
   }));
 }
 
-function tagGroups(loaded) {
+function tagGroups(writing) {
   const groups = new Map();
-  for (const { collection, docs } of loaded) {
-    if (!collection.showDate) continue;
-    for (const doc of docs) {
-      for (const tag of doc.tags) groups.set(tag, [...(groups.get(tag) || []), doc]);
-    }
+  for (const doc of writing) {
+    for (const tag of doc.tags) groups.set(tag, [...(groups.get(tag) || []), doc]);
   }
   return [...groups.keys()].sort().map(tag => ({ tag, docs: groups.get(tag).sort(byDate) }));
 }
@@ -121,20 +137,56 @@ function copyStatic() {
 const home = readFile(path.join(contentDir, 'index.md'));
 const pages = loadPages();
 const loaded = collections.map(load);
-const tags = tagGroups(loaded);
-const writing = loaded.filter(({ collection }) => collection.showDate).flatMap(({ docs }) => docs).sort(byDate);
+const nowData = loadNow();
+const projectsData = loaded.find(({ collection }) => collection.dir === 'projects');
+const writing = loaded
+  .filter(({ collection }) => collection.showDate)
+  .flatMap(({ docs }) => docs)
+  .filter(doc => !doc.unlisted)
+  .sort(byDate);
+const tags = tagGroups(writing);
 
-add('/', templates.home({ ...home.data, html: render(home.body) }));
+const writingCollection = { dir: 'writing', title: 'Writing', index: '/writing/', showDate: true };
+
+add('/', templates.home({
+  title: home.data.title || site.author,
+  description: home.data.description,
+  html: render(home.body),
+  latestNow: nowData.docs[0],
+  projects: projectsData ? projectsData.docs : [],
+  writing
+}));
+
 for (const page of pages) add(page.path, templates.page(page), page.robots);
+
+add('/writing/', templates.list(
+  writingCollection,
+  '<p>Occasional notes and longer pieces.</p>',
+  'Occasional notes and longer pieces.',
+  writing
+));
+
 for (const { collection, introHtml, introText, docs } of loaded) {
-  if (collection.dir === 'now') {
-    add(collection.index, templates.now(collection, introHtml, introText, docs));
-    continue;
-  }
-  add(collection.index, templates.list(collection, introHtml, introText, docs));
-  docs.forEach((doc, i) => add(doc.path, templates.item(doc, collection, docs[i - 1], docs[i + 1]), doc.robots));
+  const visible = docs.filter(doc => !doc.unlisted);
+  add(collection.index, templates.list(collection, introHtml, introText, visible));
+  docs.forEach(doc => {
+    const navList = collection.showDate && !doc.unlisted ? writing : visible;
+    const navCollection = collection.showDate ? writingCollection : collection;
+    const idx = navList.indexOf(doc);
+    const before = idx > 0 ? navList[idx - 1] : null;
+    const after = idx >= 0 && idx < navList.length - 1 ? navList[idx + 1] : null;
+    add(doc.path, templates.item(doc, navCollection, before, after), doc.robots, doc.unlisted);
+  });
 }
-add('/site.html', templates.everything({ pages, collections: loaded, tags }));
+
+add(nowData.collection.index, templates.now(nowData.collection, nowData.introHtml, nowData.introText, nowData.docs));
+add('/site.html', templates.everything({
+  pages,
+  projects: projectsData ? projectsData.docs : [],
+  writing,
+  nowDocs: nowData.docs,
+  tags
+}));
 add('/tags/', templates.tags(tags));
 add('/404.html', templates.notFound());
 output.set('feed.xml', templates.feed(writing));

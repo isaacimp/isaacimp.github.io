@@ -2,35 +2,29 @@
   "name": "Isaac",
   "url": "https://isaacmp.xyz",
   "author": "Isaac Morris-Perrott",
+  "location": "Melbourne",
   "email": "mail@isaacmp.xyz",
+  "maxim": "Problems are inevitable. Problems are soluble.",
   "nav": [
     {
-      "label": "index",
-      "path": "/site.html"
-    },
-    {
-      "label": "Articles",
-      "path": "/articles/"
-    },
-    {
-      "label": "Posts",
-      "path": "/posts/"
+      "label": "Now",
+      "path": "/now/"
     },
     {
       "label": "Projects",
       "path": "/projects/"
     },
     {
-      "label": "Now",
-      "path": "/now/"
-    },
-    {
-      "label": "Bookmarks",
-      "path": "/bookmarks.html"
+      "label": "Writing",
+      "path": "/writing/"
     },
     {
       "label": "Uses",
       "path": "/uses.html"
+    },
+    {
+      "label": "Bookmarks",
+      "path": "/bookmarks.html"
     }
   ],
   "links": [

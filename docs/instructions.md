@@ -1,45 +1,23 @@
 # Notes
 
 ## Layout
-- `content/index.md` is the home page, plain text and links
-- `content/bookmarks.md` and `content/uses.md` are pages written as markdown lists
-- `content/articles/`, `posts/`, `projects/` hold one markdown file per item
-- `content/now/` holds one file per entry, named by date
-- Each of those folders has an `index.md` (the intro on its list page) and a `_template.md`
-- `content/site.json` has the name, address, email, nav links and social links
-- `content/img/` and `content/pdfs/` are copied as they are
-- `theme/style.css` is all the CSS, inlined into every page
-- All colours are in the palette at the top of `theme/style.css`: `--light-…` and `--dark-…`, each colour once
-- Paper is the background, ink the text, muted the grey details
-- Yellow underlines links and marks the current page, blue (light) or cyan (dark) is the hover colour and the headings
-- Fonts and widths are just below the palette
-- The ◐ switch saves the choice in the visitor's browser, without it the site follows the system setting
-- The home page ends with "Switch to dark mode" (or light), added by the `home` template, not part of `content/index.md`
-- `--ui` is the monospace font for structure, `--read` the serif for long text, `--display` the font for titles (all are fonts already on the device, nothing downloads)
-- `engine/build.js` reads the content and writes the pages
-- `engine/templates.js` is all the HTML
-- `engine/lib.js` has the helpers, `engine/serve.js` is the preview
-- `public/` has `CNAME` and `robots.txt`
+- `content/index.md` is your short homepage bio; the home template automatically pulls in your latest `now` entry, your projects, and your writing list
+- `content/now.md` is your single `Now` log — just add a new `## YYYY-MM-DD` heading at the top in Obsidian and write underneath it
+- `content/bookmarks.md` and `content/uses.md` are standalone markdown pages
+- `content/articles/`, `content/posts/`, and `content/projects/` hold one markdown file per item
+- `content/site.json` holds your name, URL, location, email, David Deutsch maxim, nav links, and social links
+- `content/img/` holds the Day/Night Cenotaph plates (`cenotaph-day.jpg`, `cenotaph-night.jpg`) and referenced photos; `content/pdfs/` holds PDFs
+- `theme/style.css` is all the CSS, inlined into every built page
+- `engine/build.js` reads `content/` and writes static HTML, `feed.xml`, and `sitemap.xml` into `dist/`
 
 ## How it works
-- A page is a markdown file, or a list of markdown files
 - Front matter: `title`, `date`, `description`, `tags: [a, b]`
-- Projects also have `url` and `order`
-- `robots: "noindex, follow"` keeps a page out of search and the sitemap
-- `/site.html`, `/tags/` and `/feed.xml` are built from everything else
-- Articles with three or more `##` headings get a contents box
-- Item pages link to the newer and older item in the same list
-- Task lists `- [ ]` render as labelled checkboxes
-- `[[word|explanation]]` in any markdown file shows the word with a dotted underline and the explanation on hover, tap or keyboard focus
-- JavaScript is only used for the ◐ switch and for sizing the home page text to the screen, everything works without it
-- `speculationrules` in the head prerenders a link when it is hovered
-- Push to `main`, the GitHub Action runs `node engine/build.js` and publishes `dist/`
-
-## URLs
-- Articles are `/<slug>.html`, posts `/posts/<slug>.html`, projects `/projects/<slug>.html`
-- Lists are `/articles/`, `/posts/`, `/projects/`, `/now/`
-- Also `/bookmarks.html`, `/uses.html`, `/site.html`, `/tags/`, `/feed.xml`
+- Add `unlisted: true` (and `robots: "noindex, follow"`) to keep an early draft out of the homepage, `/writing/`, `/tags/`, `feed.xml`, and `sitemap.xml` while still keeping its URL alive
+- Projects also use `url`, `download`, and `order`
+- `[[word|explanation]]` in any markdown file renders an inline tooltip (hover, tap, or keyboard focus) and degrades cleanly to parentheticals in `feed.xml`
+- Click the Cenotaph dome, click `night`/`day`, or press `d` to switch between Day (cotton paper) and Night (obsidian + starry dome)
+- Push to `main` and GitHub Actions runs `node engine/build.js` and deploys `dist/`
 
 ## Commands
-- `npm run dev`: preview at localhost:8000, rebuilds on save
-- `npm run build`: builds into `dist/`
+- `npm run dev` — local preview at `http://localhost:8000` (auto-rebuilds on save)
+- `npm run build` — builds `dist/`

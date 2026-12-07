@@ -1,25 +1,10 @@
 ---
 title: bioenergetic.live
 date: 2026-10-14
-description: 24/7 live loop of all the interviews and conversation with Ray Peat.
+description: 24/7 live loop of Ray Peat interviews and conversations.
 url: https://bioenergetic.live/
 order: 2
-robots: "noindex, follow"
 ---
 ![Screenshot of bioenergetic.live](/img/projects/bioenergetic-1.jpg)
 
-## What it is
-
-24/7 live loop of all the interviews and conversation with Ray Peat.
-
-## How to use it
-
-_To write._
-
-## How I made it
-
-_To write._
-
-## Notes
-
-_To write._
+A 24/7 continuous radio stream of Ray Peat's archived interviews and conversations on metabolism, light, and biology.

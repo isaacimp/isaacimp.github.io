@@ -1,7 +1,7 @@
 ---
 title: Treatise on Health
 date: 2026-08-07
-description: This is in progess — I've spent a long time researching health stuff and trying to solve my own problems and I want to write some things I have picked up in that time here. This may never be "finished" but right now it's definitely in an early state.
+description: This is in progress — I've spent a long time researching health stuff and trying to solve my own problems and I want to write some things I have picked up in that time here. This may never be "finished" but right now it's definitely in an early state.
 tags: [health]
 ---
 

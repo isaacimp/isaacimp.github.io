@@ -1,21 +1,33 @@
-const { escapeHtml: esc, slugify, formatDate } = require('./lib');
+const { escapeHtml: esc, slugify, formatDate, formatShortDate, formatMonth, isoTimestamp } = require('./lib');
+
+const LEMNISCATE = `<svg viewBox="0 0 130 100" fill="none" aria-hidden="true"><path d="M 101,50 C 101,64 80,64 65,50 C 50,36 29,36 29,50 C 29,64 50,64 65,50 C 80,36 101,36 101,50 Z" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const DOME_STARS = [
+  ['28%', '22%', '0s', '7s'],
+  ['62%', '18%', '2.1s', '9s'],
+  ['45%', '31%', '4.2s', '11s'],
+  ['72%', '38%', '1.3s', '8s'],
+  ['22%', '46%', '3.5s', '10s'],
+  ['53%', '14%', '5.4s', '7.5s'],
+  ['36%', '55%', '0.8s', '9.5s'],
+  ['66%', '56%', '2.9s', '8.5s']
+].map(([l, t, d, dur]) => `<span class="star" style="left:${l};top:${t};animation-delay:${d};animation-duration:${dur}"></span>`).join('');
 
 module.exports = function createTemplates({ site, css }) {
   const host = url => new URL(url).host;
-  const isHere = (path, here) => (path === here ? ' aria-current="page"' : '');
-  const motion = (collection, doc) => ` style="view-transition-name:${collection.dir}-${doc.slug}"`;
+  const isHere = (p, here) => (p === here ? ' aria-current="page"' : '');
   const tagLinks = tags => tags.map(tag => `<a href="/tags/#${slugify(tag)}">${esc(tag)}</a>`).join(', ');
 
   const header = here => `<a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<a class="name" href="/">${esc(site.name)}</a>
-<button class="theme" type="button" aria-label="Switch between light and dark mode" title="Light or dark" data-switch>◐</button>
+<a class="brand" href="/">${LEMNISCATE}<span>${esc(site.name)}</span></a>
 <nav aria-label="Site">
 ${site.nav.map(item => `<a href="${item.path}"${isHere(item.path, here)}>${esc(item.label)}</a>`).join('\n')}
 </nav>
+<button class="mode" type="button" aria-label="Switch between day and night mode" title="Day or night (press d)" data-switch><span class="to-dark">night</span><span class="to-light">day</span></button>
 </header>`;
 
-  const footer = `<footer class="bar">
+  const footer = `<footer class="bar foot">
 <a href="#top">↑ Top</a>
 <a href="/site.html">Index</a>
 <a href="/feed.xml">Feed</a>
@@ -29,7 +41,8 @@ ${site.nav.map(item => `<a href="${item.path}"${isHere(item.path, here)}>${esc(i
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">\n` : ''}<link rel="canonical" href="${site.url}${path}">
-${robots ? `<meta name="robots" content="${esc(robots)}">\n` : ''}<meta property="og:title" content="${esc(title)}">
+${robots ? `<meta name="robots" content="${esc(robots)}">\n` : ''}<meta property="og:type" content="${landing ? 'website' : 'article'}">
+<meta property="og:title" content="${esc(title)}">
 ${description ? `<meta property="og:description" content="${esc(description)}">\n` : ''}<meta property="og:url" content="${site.url}${path}">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -39,12 +52,7 @@ function applyTheme() {
   if (theme) document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
 }
-applyTheme();
-document.documentElement.classList.add('js');
-addEventListener('pageshow', applyTheme);
-document.addEventListener('prerenderingchange', applyTheme);
-document.addEventListener('click', event => {
-  if (!event.target.closest('.theme')) return;
+function toggleTheme() {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   const flip = () => {
@@ -53,6 +61,13 @@ document.addEventListener('click', event => {
   };
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(flip);
   else flip();
+}
+applyTheme();
+document.documentElement.classList.add('js');
+addEventListener('pageshow', applyTheme);
+document.addEventListener('prerenderingchange', applyTheme);
+document.addEventListener('click', event => {
+  if (event.target.closest('.mode, [data-dome-toggle]')) toggleTheme();
 });
 let openTerm = null;
 function hideTip() {
@@ -92,6 +107,9 @@ document.addEventListener('pointerdown', event => {
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') hideTip();
+  if (event.key === 'd' && !event.metaKey && !event.ctrlKey && !event.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) {
+    toggleTheme();
+  }
 });
 addEventListener('scroll', hideTip, { passive: true });
 addEventListener('resize', hideTip);
@@ -101,66 +119,91 @@ addEventListener('resize', hideTip);
 <style>${css}</style>
 <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </head>
-<body id="top">
+<body id="top"${landing ? ' class="is-home"' : ''}>
 ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${footer}`}
 </body>
 </html>
 `;
 
-  const fitToScreen = `<script>
-const landing = document.querySelector('.landing');
-const nameRow = landing.querySelector('.top');
-landing.classList.add('fit');
-function largest(element, fits) {
-  let low = 8;
-  let high = 400;
-  while (high - low > 0.5) {
-    const size = (low + high) / 2;
-    element.style.fontSize = size + 'px';
-    if (fits(size)) low = size;
-    else high = size;
-  }
-  return low;
-}
-function textRight() {
-  const range = document.createRange();
-  let right = 0;
-  for (const paragraph of landing.querySelectorAll('.lead')) {
-    range.selectNodeContents(paragraph);
-    for (const line of range.getClientRects()) right = Math.max(right, line.right);
-  }
-  return right;
-}
-function fit() {
-  nameRow.style.width = '';
-  const widest = largest(nameRow, () => nameRow.scrollWidth <= nameRow.clientWidth);
-  const rowSize = size => Math.min(widest, size * 1.4);
-  const size = largest(landing, size => {
-    nameRow.style.fontSize = rowSize(size) + 'px';
-    return landing.scrollHeight <= landing.clientHeight && landing.scrollWidth <= landing.clientWidth;
-  });
-  landing.style.fontSize = size + 'px';
-  nameRow.style.width = textRight() - nameRow.getBoundingClientRect().left + 'px';
-  const fitsText = largest(nameRow, () => nameRow.scrollWidth <= nameRow.clientWidth);
-  nameRow.style.fontSize = Math.min(rowSize(size), fitsText) + 'px';
-}
-fit();
-addEventListener('resize', () => requestAnimationFrame(fit));
-</script>`;
+  const builtRow = doc => {
+    const href = doc.download ? doc.path : (doc.url || doc.path);
+    const ext = !doc.download && doc.url ? ' target="_blank" rel="noopener"' : '';
+    const extra = doc.download ? ` <a class="dl-tag" href="${esc(doc.download)}" download>(.dmg)</a>` : '';
+    const desc = doc.description ? `<span class="desc">— ${esc(doc.description.replace(/\.$/, ''))}</span>` : '';
+    return `<li><a href="${esc(href)}"${ext}>${esc(doc.title)}</a>${extra} ${desc}</li>`;
+  };
 
-  const home = doc => shell({
-    title: doc.title,
-    description: doc.description,
+  const home = ({ title, description, html, latestNow, projects, writing }) => shell({
+    title: site.author,
+    description,
     path: '/',
     landing: true,
-    body: `<main class="landing" id="main">
-<div class="top">
-<h1>${esc(doc.title)}</h1>
-<span class="leader"><span class="maxim" title="David Deutsch, The Beginning of Infinity"><span>Problems are inevitable.</span> <span>Problems are soluble.</span></span></span>
-<a class="index" href="/site.html">Index</a>
+    body: `<a class="skip" href="#main">Skip to content</a>
+<div class="folio">
+<header class="folio-top">
+<span class="brand">${LEMNISCATE}<span>${esc(host(site.url))}${site.location ? ` · ${esc(site.location)}` : ''}</span></span>
+<button class="mode" type="button" aria-label="Switch between day and night mode" title="Day or night (press d)" data-switch><span class="to-dark">night</span><span class="to-light">day</span></button>
+</header>
+
+<div class="plate-wrap" data-dome-toggle title="Click dome for day / night">
+<img class="plate-light" src="/img/cenotaph-day.jpg" alt="Architectural cross-section of the Cenotaph for Newton, daylight">
+<img class="plate-dark" src="/img/cenotaph-night.jpg" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
+<div class="dome-stars" aria-hidden="true">${DOME_STARS}</div>
 </div>
-${doc.html.replace(/<p>/g, '<p class="lead">').replace(/<\/p>\s*$/, ` <span class="switch" data-switch><button class="theme" type="button">Switch to <span class="to-dark">dark</span><span class="to-light">light</span> mode</button>.</span></p>\n`)}</main>
-${fitToScreen}`
+
+<div class="folio-head">
+<h1>${esc(title)}</h1>
+<div class="folio-bio">${html}</div>
+</div>
+
+<main id="main">
+<div class="two-col">
+<section>
+<div class="sec-head">
+<h2>Now${latestNow ? ` · ${formatShortDate(latestNow.date)}` : ''}</h2>
+<a href="/now/">Archive →</a>
+</div>
+<div class="now-snippet">${latestNow ? latestNow.html : ''}</div>
+</section>
+
+<section>
+<div class="sec-head">
+<h2>Built</h2>
+<a href="/projects/">Details →</a>
+</div>
+<ul class="built-list">
+${projects.map(builtRow).join('\n')}
+</ul>
+</section>
+</div>
+
+<section class="block">
+<div class="sec-head">
+<h2>Writing</h2>
+<a href="/writing/">All (${writing.length})</a>
+</div>
+<ul class="w-list">
+${writing.map(doc => `<li><a href="${doc.path}">${esc(doc.title)}</a><span class="date">${formatMonth(doc.date)}</span></li>`).join('\n')}
+</ul>
+</section>
+
+<section class="block">
+<div class="sec-head"><h2>Elsewhere</h2></div>
+<div class="elsewhere">
+<a href="/uses.html">Uses</a>
+<a href="/bookmarks.html">Bookmarks</a>
+${site.links.map(link => `<a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.label)}</a>`).join('\n')}
+<a href="mailto:${esc(site.email)}">${esc(site.email)}</a>
+<a href="/feed.xml">Feed</a>
+</div>
+</section>
+</main>
+
+<footer class="colophon">
+<span>${esc(site.maxim || 'Problems are inevitable. Problems are soluble.')}</span>
+<span data-switch>press d for day/night</span>
+</footer>
+</div>`
   });
 
   const page = doc => shell({
@@ -177,13 +220,13 @@ ${doc.html}</div>`
   const intro = html => (html ? `<div class="intro">\n${html}</div>\n` : '');
 
   const row = (doc, collection) => {
-    const when = collection.showDate ? `<time datetime="${doc.date}">${doc.date}</time>` : '';
+    const when = collection.showDate ? `<time datetime="${doc.date}">${formatMonth(doc.date)}</time>` : '';
     const side = collection.showDate
       ? `<span class="size">${doc.minutes} min</span>`
-      : doc.url ? `<a class="out" href="${esc(doc.url)}">${esc(host(doc.url))}</a>`
+      : doc.url ? `<a class="out" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))}</a>`
       : doc.download ? `<span class="size">macOS app</span>` : '';
     const about = doc.description ? `<p>${esc(doc.description)}</p>` : '';
-    return `<li>${when}<a class="title" href="${doc.path}"${motion(collection, doc)}>${esc(doc.title)}</a>${side}${about}</li>`;
+    return `<li>${when}<a class="title" href="${doc.path}">${esc(doc.title)}</a>${side}${about}</li>`;
   };
 
   const list = (collection, introHtml, introText, docs) => shell({
@@ -208,7 +251,7 @@ ${headings.map(heading => `<li><a href="#${heading.id}">${esc(heading.text)}</a>
   const meta = (doc, collection) => {
     const parts = collection.showDate
       ? [`<time datetime="${doc.date}">${formatDate(doc.date)}</time>`, `${doc.minutes} min read`, doc.tags.length && tagLinks(doc.tags)]
-      : [doc.url && `<a class="out" href="${esc(doc.url)}">${esc(host(doc.url))}</a>`, doc.download && `<a href="${esc(doc.download)}" download>macOS (.dmg)</a>`, doc.description && esc(doc.description)];
+      : [doc.url && `<a class="out" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))}</a>`, doc.download && `<a href="${esc(doc.download)}" download>macOS (.dmg)</a>`, doc.description && esc(doc.description)];
     return parts.filter(Boolean).join(' · ');
   };
 
@@ -229,7 +272,7 @@ ${link(after, second, 'next')}
     robots: doc.robots,
     here: collection.index,
     body: `<article>
-<h1${motion(collection, doc)}>${esc(doc.title)}</h1>
+<h1>${esc(doc.title)}</h1>
 <p class="meta">${meta(doc, collection)}</p>
 ${contents(doc.headings)}<div class="prose">
 ${doc.html}</div>
@@ -250,8 +293,8 @@ ${entry.html}</div>
 </section>`).join('\n')}`
   });
 
-  const branch = (label, path, children = [], style = '') => {
-    const name = path ? `<a href="${esc(path)}">${esc(label)}</a>` : esc(label);
+  const branch = (label, p, children = [], style = '') => {
+    const name = p ? `<a href="${esc(p)}">${esc(label)}</a>` : esc(label);
     if (!children.length) return `<li>${name}</li>`;
     return `<li>${name} <span class="count">${children.length}</span>
 <ul${style ? ` class="${style}"` : ''}>
@@ -259,7 +302,7 @@ ${children.map(([childLabel, childPath]) => `<li><a href="${esc(childPath)}">${e
 </ul></li>`;
   };
 
-  const everything = ({ pages, collections, tags }) => shell({
+  const everything = ({ pages, projects, writing, nowDocs, tags }) => shell({
     title: `Index — ${site.name}`,
     description: `Index page for ${site.name}.`,
     path: '/site.html',
@@ -267,9 +310,9 @@ ${children.map(([childLabel, childPath]) => `<li><a href="${esc(childPath)}">${e
     body: `<h1>Index</h1>
 <ul class="tree">
 ${branch('Home', '/')}
-${collections.map(({ collection, docs }) => collection.dir === 'now'
-    ? branch(collection.title, collection.index, docs.map(doc => [formatDate(doc.date), `${collection.index}#${doc.slug}`]), 'inline')
-    : branch(collection.title, collection.index, docs.map(doc => [doc.title, doc.path]))).join('\n')}
+${branch('Now', '/now/', nowDocs.map(doc => [formatDate(doc.date), `/now/#${doc.slug}`]), 'inline')}
+${branch('Projects', '/projects/', projects.map(doc => [doc.title, doc.path]))}
+${branch('Writing', '/writing/', writing.map(doc => [doc.title, doc.path]))}
 ${pages.map(doc => branch(doc.title, doc.path)).join('\n')}
 ${branch('Tags', '/tags/', tags.map(group => [group.tag, `/tags/#${slugify(group.tag)}`]), 'inline')}
 ${branch('Feed', '/feed.xml')}
@@ -281,12 +324,12 @@ ${branch('Elsewhere', '', [...site.links.map(link => [link.label, link.url]), ['
     title: `Tags — ${site.name}`,
     description: `Everything on ${site.name} by tag.`,
     path: '/tags/',
-    here: '/site.html',
+    here: '/writing/',
     body: `<h1>Tags</h1>
 ${groups.map(group => `<section class="tag" id="${slugify(group.tag)}">
 <h2>${esc(group.tag)} <span class="count">${group.docs.length}</span></h2>
 <ul class="rows dated">
-${group.docs.map(doc => `<li><time datetime="${doc.date}">${doc.date}</time><a class="title" href="${doc.path}">${esc(doc.title)}</a><span class="size">${doc.minutes} min</span></li>`).join('\n')}
+${group.docs.map(doc => `<li><time datetime="${doc.date}">${formatMonth(doc.date)}</time><a class="title" href="${doc.path}">${esc(doc.title)}</a><span class="size">${doc.minutes} min</span></li>`).join('\n')}
 </ul>
 </section>`).join('\n')}`
   });
@@ -297,22 +340,22 @@ ${group.docs.map(doc => `<li><time datetime="${doc.date}">${doc.date}</time><a c
     robots: 'noindex',
     here: '',
     body: `<h1>Not found</h1>
-<p>Nothing lives at this address. <a href="/site.html">Index</a> for all links.</p>`
+<p>Nothing lives at this address. Return <a href="/">home</a> or view the <a href="/site.html">index</a>.</p>`
   });
 
   const feed = docs => `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
-<title>${esc(site.name)}</title>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="${site.url}/">
+<title>${esc(site.author)}</title>
 <link href="${site.url}/"/>
 <link rel="self" href="${site.url}/feed.xml"/>
 <id>${site.url}/</id>
-<updated>${docs[0].date}T00:00:00Z</updated>
+<updated>${docs.length ? isoTimestamp(docs[0].date) : new Date().toISOString()}</updated>
 <author><name>${esc(site.author)}</name></author>
 ${docs.map(doc => `<entry>
 <title>${esc(doc.title)}</title>
 <link href="${site.url}${doc.path}"/>
 <id>${site.url}${doc.path}</id>
-<updated>${doc.date}T00:00:00Z</updated>
+<updated>${isoTimestamp(doc.date)}</updated>
 ${doc.description ? `<summary>${esc(doc.description)}</summary>\n` : ''}<content type="html">${esc(doc.html.replace(/<span class="tip"[^>]*>([\s\S]*?)<\/span>/g, ' ($1)'))}</content>
 </entry>`).join('\n')}
 </feed>
