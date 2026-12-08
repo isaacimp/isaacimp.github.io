@@ -16,8 +16,7 @@ const byDate = (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.
 const byOrder = (a, b) => a.order - b.order || byDate(a, b);
 
 const collections = [
-  { dir: 'articles', title: 'Articles', index: '/articles/', url: slug => `/${slug}.html`, showDate: true, sort: byDate },
-  { dir: 'posts', title: 'Posts', index: '/posts/', url: slug => `/posts/${slug}.html`, showDate: true, sort: byDate },
+  { dir: 'writing', title: 'Writing', index: '/writing/', url: slug => `/writing/${slug}.html`, showDate: true, sort: byDate },
   { dir: 'projects', title: 'Projects', index: '/projects/', url: slug => `/projects/${slug}.html`, sort: byOrder }
 ];
 
@@ -138,51 +137,38 @@ const home = readFile(path.join(contentDir, 'index.md'));
 const pages = loadPages();
 const loaded = collections.map(load);
 const nowData = loadNow();
+const writingData = loaded.find(({ collection }) => collection.dir === 'writing');
 const projectsData = loaded.find(({ collection }) => collection.dir === 'projects');
-const writing = loaded
-  .filter(({ collection }) => collection.showDate)
-  .flatMap(({ docs }) => docs)
-  .filter(doc => !doc.unlisted)
-  .sort(byDate);
+const writing = writingData ? writingData.docs.filter(doc => !doc.unlisted) : [];
+const projects = projectsData ? projectsData.docs.filter(doc => !doc.unlisted) : [];
 const tags = tagGroups(writing);
-
-const writingCollection = { dir: 'writing', title: 'Writing', index: '/writing/', showDate: true };
 
 add('/', templates.home({
   title: home.data.title || site.author,
   description: home.data.description,
   html: render(home.body),
   latestNow: nowData.docs[0],
-  projects: projectsData ? projectsData.docs : [],
+  projects,
   writing
 }));
 
 for (const page of pages) add(page.path, templates.page(page), page.robots);
 
-add('/writing/', templates.list(
-  writingCollection,
-  '<p>Occasional notes and longer pieces.</p>',
-  'Occasional notes and longer pieces.',
-  writing
-));
-
 for (const { collection, introHtml, introText, docs } of loaded) {
   const visible = docs.filter(doc => !doc.unlisted);
   add(collection.index, templates.list(collection, introHtml, introText, visible));
   docs.forEach(doc => {
-    const navList = collection.showDate && !doc.unlisted ? writing : visible;
-    const navCollection = collection.showDate ? writingCollection : collection;
-    const idx = navList.indexOf(doc);
-    const before = idx > 0 ? navList[idx - 1] : null;
-    const after = idx >= 0 && idx < navList.length - 1 ? navList[idx + 1] : null;
-    add(doc.path, templates.item(doc, navCollection, before, after), doc.robots, doc.unlisted);
+    const idx = visible.indexOf(doc);
+    const before = idx > 0 ? visible[idx - 1] : null;
+    const after = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
+    add(doc.path, templates.item(doc, collection, before, after), doc.robots, doc.unlisted);
   });
 }
 
 add(nowData.collection.index, templates.now(nowData.collection, nowData.introHtml, nowData.introText, nowData.docs));
 add('/site.html', templates.everything({
   pages,
-  projects: projectsData ? projectsData.docs : [],
+  projects,
   writing,
   nowDocs: nowData.docs,
   tags

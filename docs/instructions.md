@@ -4,7 +4,7 @@
 - `content/index.md` is your short homepage bio; the home template automatically pulls in your latest `now` entry, your projects, and your writing list
 - `content/now.md` is your single `Now` log — just add a new `## YYYY-MM-DD` heading at the top in Obsidian and write underneath it
 - `content/bookmarks.md` and `content/uses.md` are standalone markdown pages
-- `content/articles/`, `content/posts/`, and `content/projects/` hold one markdown file per item
+- `content/writing/` and `content/projects/` hold one markdown file per item
 - `content/site.json` holds your name, URL, location, email, David Deutsch maxim, nav links, and social links
 - `content/img/` holds the Day/Night Cenotaph plates (`cenotaph-day.jpg`, `cenotaph-night.jpg`) and referenced photos; `content/pdfs/` holds PDFs
 - `theme/style.css` is all the CSS, inlined into every built page

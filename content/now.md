@@ -122,7 +122,7 @@ I have a new design for my speech to data, ai, health tracking device to allow f
 
 ## 2026-08-04
 
-Reading *Seveneves* (almost finished), [Poor Charlies Almanack](/poorcharlie.html) by Peter D. Kaufman and flipping through various others like *Generative Energy* by Raymond Peat and *Hypothyroidism: The Unexpected Illness* by Broda O. Barnes and Lawrence Galton
+Reading *Seveneves* (almost finished), [Poor Charlies Almanack](/writing/poorcharlie.html) by Peter D. Kaufman and flipping through various others like *Generative Energy* by Raymond Peat and *Hypothyroidism: The Unexpected Illness* by Broda O. Barnes and Lawrence Galton
 
 Out of the blue I realised that I would like to learn a second language. I think it would be very cool. After some thought, I decided on Traditional Mandarin Chinese for a few reasons. 1: It is the most spoken first language in the world. 2: It seems hard and interesting. 3: It would be very cool to be able to speak Mandarin and would surprise a lot of people. 4: I would like to visit/ live in Taiwan for a while. (also Taiwan makes most of the worlds semiconductors and other cool computing hardware)
 
@@ -130,7 +130,7 @@ I've arrived at a very basic diet -- hopefully it can help me to heal my gut by 
 
 ## 2026-07-29
 
-Reading *Seveneves* (almost finished), [Poor Charlies Almanack](/poorcharlie.html) by Peter D. Kaufman and flipping through various others like *Generative Energy* by Raymond Peat and *Hypothyroidism: The Unexpected Illness* by Broda O. Barnes and Lawrence Galton
+Reading *Seveneves* (almost finished), [Poor Charlies Almanack](/writing/poorcharlie.html) by Peter D. Kaufman and flipping through various others like *Generative Energy* by Raymond Peat and *Hypothyroidism: The Unexpected Illness* by Broda O. Barnes and Lawrence Galton
 
 Im now at the stage where I have basically all of the parts needed to make a prototype of my voice health tracking device so I am starting to piece it together and work through the documentation for the nRF52840-DK and the software so I can get an initial prototype in my hands and start testing it.
 
@@ -138,7 +138,7 @@ I also just read this article: [Using Sunlight to Sustain Life](https://wiki.cha
 
 ## 2026-07-22
 
-Reading: *Seveneves* by Neal Stephenson, *[Poor Charlies Almanack](/poorcharlie.html)* by Peter D. Kaufman and *The Moon Is a Harsh Mistress* by Robert A. Heinlein
+Reading: *Seveneves* by Neal Stephenson, *[Poor Charlies Almanack](/writing/poorcharlie.html)* by Peter D. Kaufman and *The Moon Is a Harsh Mistress* by Robert A. Heinlein
 
 Building out a company: [fourpots](https://fourpots.com/) where I am creating a voice recording device with transcription which coverts speech to real data for health tracking as well as potentially an air filter for cars but that might just end up as a personal project for myself.
 
