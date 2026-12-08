@@ -3,3 +3,4 @@ dist/
 *.tmp
 layout-shots/
 .DS_Store
+content/in-progress/
