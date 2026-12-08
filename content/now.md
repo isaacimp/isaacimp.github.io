@@ -8,7 +8,9 @@ An archive of my now entries — inspired by [Derek Sivers](https://sive.rs) and
 ## 2026-12-08
 
 Back home in Melbourne.
-Visiting Thailand and Taiwan was a great experience and Taipei is a very interesting city. Returning to Melbourne also made me appreciate just how good we have it here though. With all of the problems Australia has, it is still one of the most beautiful and great countries in the world. 
+Visiting Thailand and Taiwan was a great experience and Taipei is a very interesting city. 
+Returning to Melbourne also made me appreciate just how good we have it here though. 
+With all of the problems Australia has, it is still one of the most beautiful and liveable countries in the world. 
 
 ## 2026-10-28
 
