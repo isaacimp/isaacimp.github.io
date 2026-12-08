@@ -5,6 +5,11 @@ description: What I am doing at the moment — newest entry at the top.
 
 An archive of my now entries — inspired by [Derek Sivers](https://sive.rs) and [nownownow.com](https://nownownow.com/about).
 
+## 2026-12-08
+
+Back home in Melbourne.
+Visiting Thailand and Taiwan was a great experience and Taipei is a very interesting city. Returning to Melbourne also made me appreciate just how good we have it here though. With all of the problems Australia has, it is still one of the most beautiful and great countries in the world. 
+
 ## 2026-10-28
 
 I am currently in Phuket, Thailand.
