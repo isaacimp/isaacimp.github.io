@@ -6,7 +6,7 @@
 - `content/bookmarks.md` and `content/uses.md` are standalone markdown pages
 - `content/writing/` and `content/projects/` hold one markdown file per item
 - `content/site.json` holds your name, URL, location, email, David Deutsch maxim, nav links, and social links
-- `content/img/` holds the Day/Night Cenotaph plates (`cenotaph-day.jpg`, `cenotaph-night.jpg`) and referenced photos; `content/pdfs/` holds PDFs
+- `content/img/` holds the Day/Night Cenotaph plates (`cenotaph-day.webp`, `cenotaph-night.webp`, plus `cenotaph-day.jpg` for Open Graph) and referenced photos; `content/pdfs/` holds PDFs
 - `theme/style.css` is all the CSS, inlined into every built page
 - `engine/build.js` reads `content/` and writes static HTML, `feed.xml`, and `sitemap.xml` into `dist/`
 

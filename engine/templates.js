@@ -34,96 +34,74 @@ ${site.nav.map(item => `<a href="${item.path}"${isHere(item.path, here)}>${esc(i
 <a href="mailto:${esc(site.email)}">Email</a>
 </footer>`;
 
-  const shell = ({ title, description, path, robots, here, landing, body }) => `<!DOCTYPE html>
+  const themeScript = `function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function syncPlates(){const d=isDark(),l=document.querySelector('.plate-light'),n=document.querySelector('.plate-dark');if(l&&n){l.setAttribute('aria-hidden',String(d));n.setAttribute('aria-hidden',String(!d))}}
+function applyTheme(){let t=null;try{t=localStorage.getItem('theme')}catch{}if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;syncPlates()}
+function toggleTheme(){const r=document.documentElement,d=isDark(),flip=()=>{r.dataset.theme=d?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch{}syncPlates()};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(flip);else flip()}
+applyTheme();document.documentElement.classList.add('js');
+addEventListener('DOMContentLoaded',syncPlates);addEventListener('pageshow',applyTheme);document.addEventListener('prerenderingchange',applyTheme);
+document.addEventListener('click',e=>{if(e.target.closest('.mode,[data-dome-toggle]'))toggleTheme()});
+document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key==='d'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!a?.isContentEditable&&!/INPUT|TEXTAREA|SELECT/.test(a?.tagName||''))toggleTheme()});`;
+
+  const tipScript = `let openTerm=null;
+function hideTip(){if(openTerm)openTerm.classList.remove('show');openTerm=null}
+function showTip(term){if(term===openTerm)return;hideTip();term.classList.add('show');openTerm=term;const tip=term.querySelector('.tip'),word=term.getClientRects()[0];if(!tip||!word)return;const gap=8,left=Math.min(Math.max(gap,word.left+word.width/2-tip.offsetWidth/2),innerWidth-tip.offsetWidth-gap),above=word.top-tip.offsetHeight-gap;tip.style.left=left+'px';tip.style.top=(above>=gap?above:word.bottom+gap)+'px'}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('pointerout',e=>{const t=e.target.closest('.term');if(t&&e.pointerType!=='touch'&&!t.contains(e.relatedTarget)&&document.activeElement!==t)hideTip()});
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('.term');if(t&&e.pointerType==='touch'){e.preventDefault();if(t===openTerm)hideTip();else showTip(t);return}if(openTerm&&!openTerm.contains(e.target))hideTip()});
+document.addEventListener('focusin',e=>{const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('focusout',e=>{if(e.target.closest('.term'))hideTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+addEventListener('scroll',hideTip,{passive:true});addEventListener('resize',hideTip);`;
+
+  const specRules = JSON.stringify({
+    prerender: [{
+      where: {
+        and: [
+          { href_matches: '/*' },
+          { not: { href_matches: '/downloads/*' } },
+          { not: { href_matches: '/pdfs/*' } },
+          { not: { href_matches: '/feed.xml' } },
+          { not: { selector_matches: '[download]' } }
+        ]
+      },
+      eagerness: 'moderate'
+    }]
+  });
+
+  const shell = ({ title, description, path, robots, here, landing, ogType = 'website', canonical = true, body }) => {
+    const hasTerms = body.includes('class="term"');
+    const ogBlock = canonical ? `<link rel="canonical" href="${site.url}${path}">
+<meta property="og:site_name" content="${esc(site.author)}">
+<meta property="og:type" content="${ogType}">
+<meta property="og:title" content="${esc(title)}">
+${description ? `<meta property="og:description" content="${esc(description)}">\n` : ''}<meta property="og:url" content="${site.url}${path}">
+<meta property="og:image" content="${site.url}/img/cenotaph-day.jpg">
+<meta property="og:image:width" content="1120">
+<meta property="og:image:height" content="625">
+<meta name="twitter:card" content="summary_large_image">
+` : '';
+    return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
-${description ? `<meta name="description" content="${esc(description)}">\n` : ''}<link rel="canonical" href="${site.url}${path}">
-${robots ? `<meta name="robots" content="${esc(robots)}">\n` : ''}<meta property="og:type" content="${landing ? 'website' : 'article'}">
-<meta property="og:title" content="${esc(title)}">
-${description ? `<meta property="og:description" content="${esc(description)}">\n` : ''}<meta property="og:url" content="${site.url}${path}">
-<meta name="color-scheme" content="light dark">
+${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${robots ? `<meta name="robots" content="${esc(robots)}">\n` : ''}${ogBlock}<meta name="color-scheme" content="light dark">
 <script>
-function applyTheme() {
-  let theme = null;
-  try { theme = localStorage.getItem('theme'); } catch {}
-  if (theme) document.documentElement.dataset.theme = theme;
-  else delete document.documentElement.dataset.theme;
-}
-function toggleTheme() {
-  const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  const flip = () => {
-    root.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
-  };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(flip);
-  else flip();
-}
-applyTheme();
-document.documentElement.classList.add('js');
-addEventListener('pageshow', applyTheme);
-document.addEventListener('prerenderingchange', applyTheme);
-document.addEventListener('click', event => {
-  if (event.target.closest('.mode, [data-dome-toggle]')) toggleTheme();
-});
-let openTerm = null;
-function hideTip() {
-  if (openTerm) openTerm.classList.remove('show');
-  openTerm = null;
-}
-function showTip(term) {
-  if (term === openTerm) return;
-  hideTip();
-  term.classList.add('show');
-  openTerm = term;
-  const tip = term.querySelector('.tip');
-  const word = term.getClientRects()[0];
-  const gap = 8;
-  const left = Math.min(Math.max(gap, word.left + word.width / 2 - tip.offsetWidth / 2), innerWidth - tip.offsetWidth - gap);
-  const above = word.top - tip.offsetHeight - gap;
-  tip.style.left = left + 'px';
-  tip.style.top = (above >= gap ? above : word.bottom + gap) + 'px';
-}
-document.addEventListener('pointerover', event => {
-  const term = event.target.closest('.term');
-  if (term) showTip(term);
-});
-document.addEventListener('pointerout', event => {
-  const term = event.target.closest('.term');
-  if (term && event.pointerType !== 'touch' && !term.contains(event.relatedTarget) && document.activeElement !== term) hideTip();
-});
-document.addEventListener('focusin', event => {
-  const term = event.target.closest('.term');
-  if (term) showTip(term);
-});
-document.addEventListener('focusout', event => {
-  if (event.target.closest('.term')) hideTip();
-});
-document.addEventListener('pointerdown', event => {
-  if (openTerm && !openTerm.contains(event.target)) hideTip();
-});
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') hideTip();
-  if (event.key === 'd' && !event.metaKey && !event.ctrlKey && !event.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) {
-    toggleTheme();
-  }
-});
-addEventListener('scroll', hideTip, { passive: true });
-addEventListener('resize', hideTip);
+${themeScript}${hasTerms ? `\n${tipScript}` : ''}
 </script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(site.name)}" href="/feed.xml">
 <style>${css}</style>
-<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+<script type="speculationrules">${specRules}</script>
 </head>
 <body id="top"${landing ? ' class="is-home"' : ''}>
 ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${footer}`}
 </body>
 </html>
 `;
+  };
 
   const builtRow = doc => {
     const href = doc.download ? doc.path : (doc.url || doc.path);
@@ -146,8 +124,8 @@ ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${foote
 </header>
 
 <div class="plate-wrap" data-dome-toggle title="Click dome for day / night">
-<img class="plate-light" src="/img/cenotaph-day.jpg" decoding="sync" fetchpriority="high" alt="Architectural cross-section of the Cenotaph for Newton, daylight">
-<img class="plate-dark" src="/img/cenotaph-night.jpg" decoding="sync" fetchpriority="high" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
+<img class="plate-light" src="/img/cenotaph-day.webp" width="1120" height="626" decoding="sync" fetchpriority="high" alt="Architectural cross-section of the Cenotaph for Newton, daylight">
+<img class="plate-dark" src="/img/cenotaph-night.webp" width="1120" height="626" decoding="async" aria-hidden="true" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
 <div class="dome-stars" aria-hidden="true">${DOME_STARS}</div>
 </div>
 
@@ -271,6 +249,7 @@ ${link(after, second, 'next')}
     path: doc.path,
     robots: doc.robots,
     here: collection.index,
+    ogType: collection.showDate ? 'article' : 'website',
     body: `<article>
 <h1>${esc(doc.title)}</h1>
 <p class="meta">${meta(doc, collection)}</p>
@@ -338,10 +317,13 @@ ${group.docs.map(doc => `<li><time datetime="${doc.date}">${formatMonth(doc.date
     title: `Not found — ${site.name}`,
     path: '/404.html',
     robots: 'noindex',
+    canonical: false,
     here: '',
     body: `<h1>Not found</h1>
 <p>Nothing lives at this address. Return <a href="/">home</a> or view the <a href="/site.html">index</a>.</p>`
   });
+
+  const absolutizeUrls = html => html.replace(/\b(src|href)="\/(?!\/)/g, `$1="${site.url}/`);
 
   const feed = docs => `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:base="${site.url}/">
@@ -356,7 +338,7 @@ ${docs.map(doc => `<entry>
 <link href="${site.url}${doc.path}"/>
 <id>${site.url}${doc.path}</id>
 <updated>${isoTimestamp(doc.date)}</updated>
-${doc.description ? `<summary>${esc(doc.description)}</summary>\n` : ''}<content type="html">${esc(doc.html.replace(/<span class="tip"[^>]*>([\s\S]*?)<\/span>/g, ' ($1)'))}</content>
+${doc.description ? `<summary>${esc(doc.description)}</summary>\n` : ''}<content type="html">${esc(absolutizeUrls(doc.html.replace(/<span class="tip"[^>]*>([\s\S]*?)<\/span>/g, ' ($1)')))}</content>
 </entry>`).join('\n')}
 </feed>
 `;

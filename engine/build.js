@@ -1,7 +1,10 @@
 const fs = require('fs');
 const path = require('path');
-const { marked } = require('marked');
-const { readFile, readFolder, parseNowLog, writeFile, stripTags, readingMinutes, addHeadingIds, escapeHtml } = require('./lib');
+const { Marked } = require('marked');
+const {
+  readFile, readFolder, parseNowLog, writeFile, stripTags, readingMinutes,
+  addHeadingIds, escapeHtml, isValidDate, imageDimensions, minifyCss
+} = require('./lib');
 const createTemplates = require('./templates');
 
 const root = path.resolve(__dirname, '..');
@@ -9,7 +12,7 @@ const contentDir = path.join(root, 'content');
 const distDir = path.join(root, 'dist');
 
 const site = JSON.parse(fs.readFileSync(path.join(contentDir, 'site.json'), 'utf8'));
-const css = fs.readFileSync(path.join(root, 'theme', 'style.css'), 'utf8').replace(/\n\s*/g, '');
+const css = minifyCss(fs.readFileSync(path.join(root, 'theme', 'style.css'), 'utf8'));
 const templates = createTemplates({ site, css });
 
 const byDate = (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug);
@@ -26,14 +29,58 @@ const listed = [];
 
 let termCount = 0;
 
-const markTerms = markdown => markdown.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (match, word, explanation) => {
-  termCount += 1;
-  const id = `term-${termCount}`;
-  return `<span class="term" tabindex="0" aria-describedby="${id}">${escapeHtml(word.trim())}<span class="tip" id="${id}" role="tooltip">${escapeHtml(explanation.trim())}</span></span>`;
+const md = new Marked({
+  gfm: true,
+  renderer: {
+    image({ href, title, text }) {
+      let dims = null;
+      if (href && href.startsWith('/img/')) {
+        dims = imageDimensions(path.join(contentDir, href.slice(1)));
+      }
+      const attrs = [
+        `src="${escapeHtml(href)}"`,
+        `alt="${escapeHtml(text || '')}"`,
+        title ? `title="${escapeHtml(title)}"` : '',
+        dims ? `width="${dims.width}" height="${dims.height}"` : '',
+        'loading="lazy"',
+        'decoding="async"'
+      ].filter(Boolean).join(' ');
+      return `<img ${attrs}>`;
+    },
+    listitem(item) {
+      if (!item.task) return false;
+      const checked = item.checked ? ' checked' : '';
+      const inlineTokens = [];
+      const blockTokens = [];
+      for (const token of item.tokens) {
+        if (token.type === 'checkbox') continue;
+        if (token.type === 'list') blockTokens.push(token);
+        else inlineTokens.push(token);
+      }
+      const label = this.parser.parse(inlineTokens, false).trim();
+      const nested = blockTokens.length ? `\n${this.parser.parse(blockTokens, false)}` : '';
+      return `<li class="task"><label><input${checked} disabled type="checkbox"> ${label}</label>${nested}</li>\n`;
+    }
+  },
+  extensions: [{
+    name: 'term',
+    level: 'inline',
+    start(src) { return src.indexOf('[['); },
+    tokenizer(src) {
+      const match = src.match(/^\[\[([^|\]]+)\|([^\]]+)\]\]/);
+      if (match) {
+        return { type: 'term', raw: match[0], word: match[1].trim(), explanation: match[2].trim() };
+      }
+    },
+    renderer(token) {
+      termCount += 1;
+      const id = `term-${termCount}`;
+      return `<span class="term" tabindex="0" aria-describedby="${id}">${escapeHtml(token.word)}<span class="tip" id="${id}" role="tooltip">${escapeHtml(token.explanation)}</span></span>`;
+    }
+  }]
 });
 
-const render = markdown => marked.parse(markTerms(markdown), { gfm: true })
-  .replace(/<li><input ((?:checked="" )?)disabled="" type="checkbox">([\s\S]*?)<\/li>/g, '<li class="task"><label><input $1disabled type="checkbox">$2</label></li>');
+const render = markdown => md.parse(markdown);
 
 function add(urlPath, html, robots, unlisted) {
   const file = urlPath.endsWith('/') ? `${urlPath.slice(1)}index.html` : urlPath.slice(1);
@@ -45,7 +92,8 @@ function add(urlPath, html, robots, unlisted) {
 function toDoc({ slug, data, body }, collection) {
   const date = data.date || '';
   if (!data.title) throw new Error('missing title');
-  if (collection.showDate && !/^\d{4}-\d{2}(-\d{2})?$/.test(date)) throw new Error(`date "${date}" is not like 2026-10-28`);
+  if (collection.showDate && !isValidDate(date)) throw new Error(`date "${date}" is not a valid YYYY-MM or YYYY-MM-DD date`);
+  if (date && !collection.showDate && !isValidDate(date)) throw new Error(`date "${date}" is not a valid YYYY-MM or YYYY-MM-DD date`);
   const { html, headings } = addHeadingIds(render(body));
   return {
     slug,
@@ -83,13 +131,19 @@ function loadNow() {
   const file = path.join(contentDir, 'now.md');
   const parsed = readFile(file);
   const { intro, entries } = parseNowLog(parsed.body);
-  const docs = entries
-    .map(entry => ({
+  const docs = [];
+  for (const entry of entries) {
+    if (!isValidDate(entry.date)) {
+      errors.push(`${path.relative(root, file)}: invalid date heading "${entry.date}"`);
+      continue;
+    }
+    docs.push({
       slug: entry.slug,
       date: entry.date,
       html: render(entry.body)
-    }))
-    .sort(byDate);
+    });
+  }
+  docs.sort(byDate);
   const introHtml = intro ? render(intro).trim() : '';
   return {
     collection: { dir: 'now', title: parsed.data.title || 'Now', index: '/now/' },
@@ -100,13 +154,23 @@ function loadNow() {
 }
 
 function loadPages() {
-  return readFolder(contentDir, ['now.md']).map(({ slug, data, body }) => ({
-    title: data.title,
-    description: data.description,
-    robots: data.robots,
-    path: `/${slug}.html`,
-    html: render(body)
-  }));
+  const pages = [];
+  for (const { slug, file, data, body } of readFolder(contentDir, ['now.md'])) {
+    if (!data.title) {
+      errors.push(`${path.relative(root, file)}: missing title`);
+      continue;
+    }
+    const { html } = addHeadingIds(render(body));
+    pages.push({
+      title: data.title,
+      description: data.description,
+      robots: data.robots,
+      unlisted: Boolean(data.unlisted),
+      path: `/${slug}.html`,
+      html
+    });
+  }
+  return pages;
 }
 
 function tagGroups(writing) {
@@ -152,7 +216,7 @@ add('/', templates.home({
   writing
 }));
 
-for (const page of pages) add(page.path, templates.page(page), page.robots);
+for (const page of pages) add(page.path, templates.page(page), page.robots, page.unlisted);
 
 for (const { collection, introHtml, introText, docs } of loaded) {
   const visible = docs.filter(doc => !doc.unlisted);
@@ -167,7 +231,7 @@ for (const { collection, introHtml, introText, docs } of loaded) {
 
 add(nowData.collection.index, templates.now(nowData.collection, nowData.introHtml, nowData.introText, nowData.docs));
 add('/site.html', templates.everything({
-  pages,
+  pages: pages.filter(p => !p.unlisted),
   projects,
   writing,
   nowDocs: nowData.docs,
@@ -178,12 +242,13 @@ add('/404.html', templates.notFound());
 output.set('feed.xml', templates.feed(writing));
 output.set('sitemap.xml', sitemap());
 
+if (errors.length) {
+  console.error(errors.join('\n'));
+  process.exit(1);
+}
+
 fs.rmSync(distDir, { recursive: true, force: true });
 for (const [file, content] of output) writeFile(path.join(distDir, file), content);
 copyStatic();
 
 console.log(`${output.size} files written to dist/`);
-if (errors.length) {
-  console.error(errors.join('\n'));
-  process.exitCode = 1;
-}

@@ -108,7 +108,7 @@ I feel like my website is in a pretty good spot now where I can just focus on wr
 
 I have been hanging a lot lately too as well as doing pull ups and some gym ring exercises and it feels great.
 
-![pull-up bar](/img/hang.jpg)
+![pull-up bar](/img/hang.webp)
 
 ## 2026-08-10
 
