@@ -126,7 +126,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   user-select: none;
 }
 .plate-wrap img {
-  display: block; width: 100%;
+  display: block; width: 100%; height: auto;
   aspect-ratio: 1120 / 626; object-fit: contain;
   -webkit-mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 84%, transparent 100%);
   mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 84%, transparent 100%);
