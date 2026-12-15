@@ -187,7 +187,7 @@ function sitemap() {
 }
 
 function copyStatic() {
-  const copies = [['theme/favicon.svg', 'favicon.svg'], ['content/img', 'img'], ['content/pdfs', 'pdfs'], ['reading', 'reading']];
+  const copies = [['theme/favicon.svg', 'favicon.svg'], ['content/img', 'img'], ['content/pdfs', 'pdfs'], ['library', 'library'], ['reading', 'reading']];
   for (const [from, to] of copies) {
     if (fs.existsSync(path.join(root, from))) fs.cpSync(path.join(root, from), path.join(distDir, to), { recursive: true });
   }
@@ -238,7 +238,7 @@ add('/site.html', templates.everything({
   tags
 }));
 add('/tags/', templates.tags(tags));
-if (fs.existsSync(path.join(root, 'reading', 'index.html'))) listed.push('/reading/');
+if (fs.existsSync(path.join(root, 'library', 'index.html'))) listed.push('/library/');
 add('/404.html', templates.notFound());
 output.set('feed.xml', templates.feed(writing));
 output.set('sitemap.xml', sitemap());

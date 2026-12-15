@@ -175,7 +175,7 @@ ${writing.map(doc => `<li><a href="${doc.path}">${esc(doc.title)}</a><span class
 <section class="block">
 <div class="sec-head"><h2>Elsewhere</h2></div>
 <div class="elsewhere">
-<a href="/reading/">Reading</a>
+<a href="/library/">Library</a>
 <a href="/uses.html">Uses</a>
 <a href="/bookmarks.html">Bookmarks</a>
 ${site.links.map(link => `<a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.label)}</a>`).join('\n')}
@@ -299,7 +299,7 @@ ${branch('Home', '/')}
 ${branch('Now', '/now/', nowDocs.map(doc => [formatDate(doc.date), `/now/#${doc.slug}`]), 'inline')}
 ${branch('Projects', '/projects/', projects.map(doc => [doc.title, doc.path]))}
 ${branch('Writing', '/writing/', writing.map(doc => [doc.title, doc.path]))}
-${branch('Reading', '/reading/')}
+${branch('Library', '/library/')}
 ${pages.map(doc => branch(doc.title, doc.path)).join('\n')}
 ${branch('Tags', '/tags/', tags.map(group => [group.tag, `/tags/#${slugify(group.tag)}`]), 'inline')}
 ${branch('Feed', '/feed.xml')}
