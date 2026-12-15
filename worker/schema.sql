@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS items (
   title TEXT NOT NULL,
   creator TEXT NOT NULL DEFAULT '',
   url TEXT NOT NULL DEFAULT '',
+  cover_url TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'log',
   priority TEXT NOT NULL DEFAULT '',
   finished TEXT NOT NULL DEFAULT '',

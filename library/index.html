@@ -100,11 +100,15 @@
           <button type="button" id="qa-more-btn" class="btn-subtle" aria-expanded="false">More</button>
         </div>
         <div id="qa-more" class="quick-add-more" hidden>
+          <div class="qa-cover-wrap">
+            <input type="url" id="qa-cover" placeholder="Cover image URL (blank = auto-find for books)" autocomplete="off">
+            <button type="button" id="qa-find-cover-btn" class="btn-ghost" title="Look up cover image">Find</button>
+          </div>
           <div class="qa-date-wrap">
             <input type="text" id="qa-finished" placeholder="Date (e.g. 2026-12-15, ~2019)" autocomplete="off">
             <button type="button" id="qa-today-btn" class="btn-ghost" title="Insert today's date">Today</button>
           </div>
-          <input type="text" id="qa-category" placeholder="Category (e.g. Science > Physics)" autocomplete="off" list="category-suggestions">
+          <input type="text" id="qa-category" placeholder="Topic (e.g. Science > Physics)" autocomplete="off" list="category-suggestions">
           <input type="number" id="qa-times" min="1" step="1" placeholder="Times (1)">
           <select id="qa-priority" aria-label="Queue priority">
             <option value="">Priority</option>
@@ -113,7 +117,7 @@
             <option value="someday">someday</option>
           </select>
           <input type="text" id="qa-via" placeholder="Via (who recommended)" autocomplete="off">
-          <input type="text" id="qa-note" class="qa-note" placeholder="Personal note (optional)" autocomplete="off">
+          <textarea id="qa-note" class="qa-note" rows="3" placeholder="Notes (Markdown supported: paragraphs, > quotes, - lists, ## headings)"></textarea>
         </div>
         <datalist id="category-suggestions"></datalist>
       </form>
@@ -127,7 +131,6 @@
         <button type="button" role="tab" id="tab-log" class="tab" data-shelf="log" aria-selected="false">Log <span class="tab-n" data-count="log"></span></button>
       </nav>
       <div class="toolbar-right">
-        <span id="view-controls" class="view-controls"></span>
         <input
           type="search"
           id="search-input"
@@ -137,10 +140,18 @@
           autocomplete="off"
           spellcheck="false"
         >
+        <div class="layout-switch" role="group" aria-label="Layout view">
+          <button type="button" class="layout-btn" data-layout="shelf" aria-pressed="true" title="Bookshelf view (v)">Shelf</button>
+          <span class="layout-sep" aria-hidden="true">/</span>
+          <button type="button" class="layout-btn" data-layout="table" aria-pressed="false" title="Raw database table (v)">Table</button>
+        </div>
       </div>
     </div>
 
-    <div id="type-bar" class="type-bar" role="group" aria-label="Filter by media type"></div>
+    <div id="filter-bar" class="filter-bar" hidden>
+      <div id="type-bar" class="type-bar" role="group" aria-label="Filter by media type" hidden></div>
+      <span id="view-controls" class="view-controls"></span>
+    </div>
 
     <div id="active-filters" class="active-filters" hidden></div>
 
@@ -158,6 +169,13 @@
       </span>
     </footer>
   </main>
+
+  <!-- Item Detail & Notes Folio Modal -->
+  <div id="detail-backdrop" class="detail-backdrop" hidden>
+    <div id="detail-sheet" class="detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title" tabindex="-1">
+      <div id="detail-content"></div>
+    </div>
+  </div>
 
   <div id="owner-sync-bar" class="owner-sync-bar" hidden role="region" aria-label="Library editor status">
     <div class="owner-sync-inner">

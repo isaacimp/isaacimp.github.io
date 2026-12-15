@@ -57,6 +57,11 @@ function cleanStr(val, maxLen = 500) {
   return String(val).trim().slice(0, maxLen);
 }
 
+function cleanNote(val) {
+  if (val == null) return '';
+  return String(val).replace(/\r\n/g, '\n').trim().slice(0, 50000);
+}
+
 function sanitizeUrl(raw) {
   const s = cleanStr(raw, 2000);
   if (!s) return '';
@@ -190,6 +195,48 @@ function extractMeta(html, attrName, attrVal) {
   return '';
 }
 
+async function lookupBookCover(title, creator = '') {
+  if (!title) return '';
+  // Try Open Library Search API first (free, high-res covers)
+  try {
+    const params = new URLSearchParams({ title, limit: '5' });
+    if (creator) params.set('author', creator);
+    const res = await fetch(`https://openlibrary.org/search.json?${params.toString()}`, {
+      headers: { 'User-Agent': 'isaac-library/1.0 (+https://isaacmp.xyz/library/)' },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const doc = (data.docs || []).find((d) => d.cover_i);
+      if (doc && doc.cover_i) {
+        return `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
+      }
+    }
+  } catch {
+    // fall through
+  }
+
+  // Fallback: Google Books API (keyless public volume search)
+  try {
+    const q = creator ? `intitle:${title} inauthor:${creator}` : `intitle:${title}`;
+    const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=3`, {
+      headers: { 'User-Agent': 'isaac-library/1.0' },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      for (const item of data.items || []) {
+        const links = item.volumeInfo?.imageLinks;
+        const thumb = links?.thumbnail || links?.smallThumbnail;
+        if (thumb) {
+          return thumb.replace(/^http:\/\//i, 'https://').replace(/&edge=curl/i, '');
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
 async function unfurlUrl(rawUrl) {
   const safeUrl = sanitizeUrl(rawUrl);
   if (!safeUrl) throw new Error('Invalid URL');
@@ -198,7 +245,6 @@ async function unfurlUrl(rawUrl) {
 
   const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
 
-  // YouTube oEmbed (no API key needed)
   if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
     const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(safeUrl)}&format=json`;
     const res = await fetch(oembedUrl, { headers: { 'User-Agent': 'isaac-library/1.0' } });
@@ -209,11 +255,11 @@ async function unfurlUrl(rawUrl) {
         title: cleanStr(data.title, 300),
         creator: cleanStr(data.author_name, 200),
         url: safeUrl,
+        cover_url: sanitizeUrl(data.thumbnail_url || ''),
       };
     }
   }
 
-  // Vimeo oEmbed
   if (host === 'vimeo.com') {
     const oembedUrl = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(safeUrl)}`;
     const res = await fetch(oembedUrl, { headers: { 'User-Agent': 'isaac-library/1.0' } });
@@ -224,11 +270,11 @@ async function unfurlUrl(rawUrl) {
         title: cleanStr(data.title, 300),
         creator: cleanStr(data.author_name, 200),
         url: safeUrl,
+        cover_url: sanitizeUrl(data.thumbnail_url || ''),
       };
     }
   }
 
-  // Generic bounded HTML fetch (max 64 KB)
   const res = await fetch(safeUrl, {
     redirect: 'follow',
     headers: {
@@ -253,8 +299,22 @@ async function unfurlUrl(rawUrl) {
     extractMeta(html, 'property', 'og:site_name') ||
     host;
 
+  const rawCover =
+    extractMeta(html, 'property', 'og:image') ||
+    extractMeta(html, 'name', 'twitter:image') ||
+    '';
+
+  let coverUrl = '';
+  if (rawCover) {
+    try {
+      coverUrl = sanitizeUrl(new URL(rawCover, safeUrl).toString());
+    } catch {
+      coverUrl = '';
+    }
+  }
+
   let inferredType = 'essay';
-  if (host === 'arxiv.org' || host === 'doi.org' || host.endsWith('.edu') && safeUrl.includes('.pdf')) {
+  if (host === 'arxiv.org' || host === 'doi.org' || (host.endsWith('.edu') && safeUrl.includes('.pdf'))) {
     inferredType = 'paper';
   } else if (host === 'letterboxd.com' || host === 'imdb.com' || host === 'm.imdb.com') {
     inferredType = 'film';
@@ -264,7 +324,6 @@ async function unfurlUrl(rawUrl) {
     inferredType = 'podcast';
   }
 
-  // Clean trailing " | Site Name" or " - Site Name" when creator matches site name
   let cleanedTitle = cleanStr(rawTitle, 300);
   if (host === 'letterboxd.com') {
     cleanedTitle = cleanedTitle.replace(/\s*\(\d{4}\).*$/, '').trim();
@@ -275,6 +334,7 @@ async function unfurlUrl(rawUrl) {
     title: cleanedTitle,
     creator: cleanStr(rawCreator, 200),
     url: safeUrl,
+    cover_url: coverUrl,
   };
 }
 
@@ -300,13 +360,7 @@ function buildStats(items) {
     }
   }
 
-  return {
-    total: items.length,
-    byType,
-    byStatus,
-    byYear,
-    byCategory,
-  };
+  return { total: items.length, byType, byStatus, byYear, byCategory };
 }
 
 function toCsvCell(val) {
@@ -316,7 +370,7 @@ function toCsvCell(val) {
 }
 
 function exportCsv(items) {
-  const cols = ['id', 'type', 'status', 'title', 'creator', 'url', 'finished', 'times', 'category', 'priority', 'via', 'note', 'created_at'];
+  const cols = ['id', 'type', 'status', 'title', 'creator', 'url', 'cover_url', 'finished', 'times', 'category', 'priority', 'via', 'note', 'created_at'];
   const lines = [cols.join(',')];
   for (const item of items) {
     lines.push(cols.map((c) => toCsvCell(item[c])).join(','));
@@ -341,12 +395,17 @@ function exportMarkdown(items) {
       out.push(head);
       if (i.type && i.type !== 'book') out.push(`  type: ${i.type}`);
       if (i.url) out.push(`  url: ${i.url}`);
+      if (i.cover_url) out.push(`  cover: ${i.cover_url}`);
       if (i.finished) out.push(`  finished: ${i.finished}`);
       if (i.times > 1) out.push(`  times: ${i.times}`);
       if (i.priority) out.push(`  priority: ${i.priority}`);
       if (i.category) out.push(`  category: ${i.category}`);
       if (i.via) out.push(`  via: ${i.via}`);
-      if (i.note) out.push(`  note: ${i.note}`);
+      if (i.note) {
+        const noteLines = i.note.split('\n');
+        out.push(`  note: ${noteLines[0]}`);
+        for (const extra of noteLines.slice(1)) out.push(`    ${extra}`);
+      }
       out.push('');
     }
   }
@@ -368,7 +427,6 @@ export default {
         return jsonResponse(request, { ok: true, service: 'isaac-library' }, 200, {}, true);
       }
 
-      // Public read: GET /api/items
       if (pathname === '/api/items' && request.method === 'GET') {
         const typeFilter = url.searchParams.get('type');
         const statusFilter = url.searchParams.get('status');
@@ -402,7 +460,6 @@ export default {
         );
       }
 
-      // Public backup export: GET /api/export?format=json|csv|md
       if (pathname === '/api/export' && request.method === 'GET') {
         const format = (url.searchParams.get('format') || 'json').toLowerCase();
         const { results } = await env.DB.prepare(
@@ -440,7 +497,6 @@ export default {
         });
       }
 
-      // Auth check: POST /api/auth/verify
       if (pathname === '/api/auth/verify' && request.method === 'POST') {
         const ok = await verifyOwner(request, env);
         if (!ok) {
@@ -450,7 +506,6 @@ export default {
         return jsonResponse(request, { ok: true }, 200);
       }
 
-      // Protected: GET /api/unfurl?url=...
       if (pathname === '/api/unfurl' && request.method === 'GET') {
         if (!(await verifyOwner(request, env))) {
           return jsonResponse(request, { error: 'Unauthorized' }, 401);
@@ -465,7 +520,22 @@ export default {
         }
       }
 
-      // Protected: POST /api/items
+      if (pathname === '/api/cover' && request.method === 'GET') {
+        if (!(await verifyOwner(request, env))) {
+          return jsonResponse(request, { error: 'Unauthorized' }, 401);
+        }
+        const title = cleanStr(url.searchParams.get('title'), 300);
+        const creator = cleanStr(url.searchParams.get('creator'), 200);
+        const type = normalizeType(url.searchParams.get('type') || 'book');
+        if (!title) return jsonResponse(request, { error: 'Title is required' }, 400);
+
+        let coverUrl = '';
+        if (type === 'book') {
+          coverUrl = await lookupBookCover(title, creator);
+        }
+        return jsonResponse(request, { cover_url: coverUrl }, 200);
+      }
+
       if (pathname === '/api/items' && request.method === 'POST') {
         if (!(await verifyOwner(request, env))) {
           return jsonResponse(request, { error: 'Unauthorized' }, 401);
@@ -480,15 +550,16 @@ export default {
         let urlVal = sanitizeUrl(body.url);
         let title = cleanStr(body.title, 300);
         let creator = cleanStr(body.creator, 200);
+        let coverUrl = sanitizeUrl(body.cover_url);
         let type = body.type ? normalizeType(body.type) : '';
 
-        // Shortcut-friendly: if only a URL was posted without a title, auto-unfurl it
         if (!title && urlVal) {
           try {
             const meta = await unfurlUrl(urlVal);
             title = meta.title || urlVal;
             if (!creator) creator = meta.creator || '';
             if (!type) type = meta.type || 'essay';
+            if (!coverUrl && meta.cover_url) coverUrl = meta.cover_url;
             urlVal = meta.url || urlVal;
           } catch {
             title = urlVal;
@@ -500,6 +571,10 @@ export default {
         }
 
         const finalType = type || normalizeType(body.type || 'book');
+        if (!coverUrl && finalType === 'book' && body.auto_cover !== false) {
+          coverUrl = await lookupBookCover(title, creator);
+        }
+
         const status = normalizeStatus(body.status || 'log');
         const priority = status === 'queue' ? normalizePriority(body.priority) : '';
         const finished = cleanStr(body.finished, 120);
@@ -507,16 +582,16 @@ export default {
         const times = inferTimes(finished, body.times);
         const category = cleanStr(body.category, 160);
         const via = cleanStr(body.via, 160);
-        const note = cleanStr(body.note, 2000);
+        const note = cleanNote(body.note);
         const position = Number.isFinite(Number(body.position)) ? Number(body.position) : 0;
         const id = crypto.randomUUID();
         const now = new Date().toISOString();
 
         await env.DB.prepare(
-          `INSERT INTO items (id, type, title, creator, url, status, priority, finished, sort_date, times, category, via, note, position, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO items (id, type, title, creator, url, cover_url, status, priority, finished, sort_date, times, category, via, note, position, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-          .bind(id, finalType, title, creator, urlVal, status, priority, finished, sortDate, times, category, via, note, position, now, now)
+          .bind(id, finalType, title, creator, urlVal, coverUrl, status, priority, finished, sortDate, times, category, via, note, position, now, now)
           .run();
 
         const item = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first();
@@ -524,7 +599,6 @@ export default {
         return jsonResponse(request, { item }, 201);
       }
 
-      // Protected: PATCH or DELETE /api/items/:id
       const itemMatch = pathname.match(/^\/api\/items\/([a-zA-Z0-9_-]{1,64})$/);
       if (itemMatch) {
         if (!(await verifyOwner(request, env))) {
@@ -559,6 +633,7 @@ export default {
           const type = body.type !== undefined ? normalizeType(body.type) : existing.type;
           const creator = body.creator !== undefined ? cleanStr(body.creator, 200) : existing.creator;
           const urlVal = body.url !== undefined ? sanitizeUrl(body.url) : existing.url;
+          const coverUrl = body.cover_url !== undefined ? sanitizeUrl(body.cover_url) : (existing.cover_url || '');
           const status = body.status !== undefined ? normalizeStatus(body.status) : existing.status;
           const priority = body.priority !== undefined ? normalizePriority(body.priority) : (status === 'queue' ? existing.priority : '');
           const finished = body.finished !== undefined ? cleanStr(body.finished, 120) : existing.finished;
@@ -566,16 +641,16 @@ export default {
           const times = body.times !== undefined ? inferTimes(finished, body.times) : existing.times;
           const category = body.category !== undefined ? cleanStr(body.category, 160) : existing.category;
           const via = body.via !== undefined ? cleanStr(body.via, 160) : existing.via;
-          const note = body.note !== undefined ? cleanStr(body.note, 2000) : existing.note;
+          const note = body.note !== undefined ? cleanNote(body.note) : existing.note;
           const position = body.position !== undefined && Number.isFinite(Number(body.position)) ? Number(body.position) : existing.position;
           const now = new Date().toISOString();
 
           await env.DB.prepare(
             `UPDATE items
-             SET type = ?, title = ?, creator = ?, url = ?, status = ?, priority = ?, finished = ?, sort_date = ?, times = ?, category = ?, via = ?, note = ?, position = ?, updated_at = ?
+             SET type = ?, title = ?, creator = ?, url = ?, cover_url = ?, status = ?, priority = ?, finished = ?, sort_date = ?, times = ?, category = ?, via = ?, note = ?, position = ?, updated_at = ?
              WHERE id = ?`,
           )
-            .bind(type, title, creator, urlVal, status, priority, finished, sortDate, times, category, via, note, position, now, id)
+            .bind(type, title, creator, urlVal, coverUrl, status, priority, finished, sortDate, times, category, via, note, position, now, id)
             .run();
 
           const updated = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first();
