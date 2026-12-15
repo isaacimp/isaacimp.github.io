@@ -82,6 +82,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   font: italic 400 0.94rem/1.3 var(--read);
   letter-spacing: 0.015em;
   color: var(--muted); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .caption-row { text-align: center; margin: 0.35rem 0 1.3rem; }
 .plate-caption .fig-num { opacity: 0.75; }
@@ -112,16 +113,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   }
 }
 
-.plate-caption:hover .dn-night,
-.plate-toggle:hover .dn-night,
-.cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-night { color: var(--accent); }
-:root[data-theme="dark"] .plate-caption:hover .dn-day,
-:root[data-theme="dark"] .plate-toggle:hover .dn-day,
-:root[data-theme="dark"] .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-day { color: var(--accent); }
-:root[data-theme="dark"] .plate-caption:hover .dn-night,
-:root[data-theme="dark"] .plate-toggle:hover .dn-night,
-:root[data-theme="dark"] .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-night { color: var(--fg); }
-@media (prefers-color-scheme: dark) {
+@media (hover: hover) and (pointer: fine) {
+  .plate-caption:hover .dn-night,
+  .plate-toggle:hover .dn-night,
+  .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-night { color: var(--accent); }
+  :root[data-theme="dark"] .plate-caption:hover .dn-day,
+  :root[data-theme="dark"] .plate-toggle:hover .dn-day,
+  :root[data-theme="dark"] .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-day { color: var(--accent); }
+  :root[data-theme="dark"] .plate-caption:hover .dn-night,
+  :root[data-theme="dark"] .plate-toggle:hover .dn-night,
+  :root[data-theme="dark"] .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-night { color: var(--fg); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .plate-caption:hover .dn-day,
   :root:not([data-theme="light"]) .plate-toggle:hover .dn-day,
   :root:not([data-theme="light"]) .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-day { color: var(--accent); }
@@ -173,6 +176,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   margin: 0.25rem auto 0.25rem;
   cursor: pointer;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
   aspect-ratio: 1120 / 626;
 }
 .plate-wrap img {
@@ -197,25 +201,27 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   transition: opacity 0.4s ease;
   z-index: 3;
 }
-:root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-night {
-  opacity: 0.96;
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-night {
+    opacity: 0.96;
+  }
+  :root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-stars {
+    opacity: 0.95;
+  }
+  :root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .star {
+    animation-play-state: running;
+  }
+  :root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-night {
+    opacity: 0;
+  }
+  :root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-day {
+    opacity: 0.96;
+  }
+  :root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-stars {
+    opacity: 0.1;
+  }
 }
-:root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-stars {
-  opacity: 0.95;
-}
-:root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .star {
-  animation-play-state: running;
-}
-:root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-night {
-  opacity: 0;
-}
-:root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-day {
-  opacity: 0.96;
-}
-:root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-stars {
-  opacity: 0.1;
-}
-@media (prefers-color-scheme: dark) {
+@media (hover: hover) and (pointer: fine) and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-night {
     opacity: 0;
   }
