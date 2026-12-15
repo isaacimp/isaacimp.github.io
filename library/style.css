@@ -852,6 +852,95 @@ header.bar [aria-current] {
   transform: none !important;
 }
 
+.cover-change-trigger {
+  margin-top: 0.5rem;
+  display: inline-block;
+}
+
+/* Interactive Cover Picker Panel inside Detail Folio */
+.cover-picker {
+  margin-top: 1.25rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.cover-picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font: 600 0.72rem/1 var(--ui);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.cover-picker-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.65rem;
+}
+
+.cover-url-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+
+.cover-url-form input {
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0.4rem 0.5rem;
+  font: 400 0.78rem/1.2 var(--ui);
+  color: var(--fg);
+}
+
+.cover-editions-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font: 400 0.72rem/1.3 var(--ui);
+  color: var(--muted);
+}
+
+.cover-candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+  gap: 0.55rem;
+}
+
+.cover-cand-btn {
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 0.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+}
+.cover-cand-btn:hover { border-color: var(--accent); }
+.cover-cand-btn.is-current { border: 2px solid var(--highlight); }
+.cover-cand-btn img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
 .detail-title {
   margin: 0 0 0.25rem;
   font: 500 1.55rem/1.18 var(--read);

@@ -11,7 +11,7 @@ const WRITE_ORIGINS = new Set([
 function corsHeaders(request, allowAnyOrigin = false) {
   const origin = request.headers.get('Origin');
   const headers = {
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
   };
@@ -195,30 +195,53 @@ function extractMeta(html, attrName, attrVal) {
   return '';
 }
 
-async function lookupBookCover(title, creator = '') {
-  if (!title) return '';
-  // Try Open Library Search API first (free, high-res covers)
+function sanitizeCoverRef(raw) {
+  const s = cleanStr(raw, 2000);
+  if (!s) return '';
+  if (/^blob:[a-zA-Z0-9._-]{1,64}$/.test(s)) return s;
+  return sanitizeUrl(s);
+}
+
+async function lookupBookCovers(title, creator = '') {
+  if (!title) return [];
+  const seen = new Set();
+  const candidates = [];
+  const add = (url, source) => {
+    const clean = sanitizeUrl(url);
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    candidates.push({ url: clean, source });
+  };
+
+  // Open Library Search (collect covers across matching works & editions)
   try {
-    const params = new URLSearchParams({ title, limit: '5' });
+    const params = new URLSearchParams({
+      title,
+      limit: '10',
+      fields: 'cover_i,editions,editions.cover_i',
+    });
     if (creator) params.set('author', creator);
     const res = await fetch(`https://openlibrary.org/search.json?${params.toString()}`, {
       headers: { 'User-Agent': 'isaac-library/1.0 (+https://isaacmp.xyz/library/)' },
     });
     if (res.ok) {
       const data = await res.json();
-      const doc = (data.docs || []).find((d) => d.cover_i);
-      if (doc && doc.cover_i) {
-        return `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
+      for (const doc of data.docs || []) {
+        if (doc.cover_i) add(`https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`, 'Open Library');
+        for (const ed of doc.editions?.docs || []) {
+          if (ed.cover_i) add(`https://covers.openlibrary.org/b/id/${ed.cover_i}-L.jpg`, 'Open Library');
+        }
+        if (candidates.length >= 10) break;
       }
     }
   } catch {
     // fall through
   }
 
-  // Fallback: Google Books API (keyless public volume search)
+  // Google Books (extra edition covers)
   try {
     const q = creator ? `intitle:${title} inauthor:${creator}` : `intitle:${title}`;
-    const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=3`, {
+    const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8`, {
       headers: { 'User-Agent': 'isaac-library/1.0' },
     });
     if (res.ok) {
@@ -227,14 +250,21 @@ async function lookupBookCover(title, creator = '') {
         const links = item.volumeInfo?.imageLinks;
         const thumb = links?.thumbnail || links?.smallThumbnail;
         if (thumb) {
-          return thumb.replace(/^http:\/\//i, 'https://').replace(/&edge=curl/i, '');
+          add(thumb.replace(/^http:\/\//i, 'https://').replace(/&edge=curl/i, '').replace(/zoom=1/i, 'zoom=2'), 'Google Books');
         }
+        if (candidates.length >= 14) break;
       }
     }
   } catch {
     // ignore
   }
-  return '';
+
+  return candidates.slice(0, 12);
+}
+
+async function lookupBookCover(title, creator = '') {
+  const list = await lookupBookCovers(title, creator);
+  return list[0]?.url || '';
 }
 
 async function unfurlUrl(rawUrl) {
@@ -436,7 +466,29 @@ export default {
         if (cached) return cached;
 
         const row = await env.DB.prepare('SELECT cover_url FROM items WHERE id = ?').bind(id).first();
-        const coverUrl = row ? sanitizeUrl(row.cover_url) : '';
+        const rawRef = row ? cleanStr(row.cover_url, 2000) : '';
+        if (!rawRef) {
+          return new Response('Not found', { status: 404, headers: corsHeaders(request, true) });
+        }
+
+        // Serve uploaded cover stored in D1 cover_blobs
+        if (rawRef.startsWith('blob:')) {
+          const blobRow = await env.DB.prepare('SELECT content_type, data FROM cover_blobs WHERE item_id = ?').bind(id).first();
+          if (!blobRow || !blobRow.data) {
+            return new Response('Not found', { status: 404, headers: corsHeaders(request, true) });
+          }
+          const bytes = new Uint8Array(blobRow.data);
+          const headers = new Headers({
+            'Content-Type': blobRow.content_type || 'image/jpeg',
+            'Cache-Control': 'public, max-age=31536000, immutable',
+            'Access-Control-Allow-Origin': '*',
+          });
+          const resp = new Response(bytes, { status: 200, headers });
+          ctx.waitUntil(cache.put(cacheKey, resp.clone()).catch(() => {}));
+          return resp;
+        }
+
+        const coverUrl = sanitizeUrl(rawRef);
         if (!coverUrl) {
           return new Response('Not found', { status: 404, headers: corsHeaders(request, true) });
         }
@@ -574,11 +626,50 @@ export default {
         const type = normalizeType(url.searchParams.get('type') || 'book');
         if (!title) return jsonResponse(request, { error: 'Title is required' }, 400);
 
-        let coverUrl = '';
+        let candidates = [];
         if (type === 'book') {
-          coverUrl = await lookupBookCover(title, creator);
+          candidates = await lookupBookCovers(title, creator);
         }
-        return jsonResponse(request, { cover_url: coverUrl }, 200);
+        return jsonResponse(request, { cover_url: candidates[0]?.url || '', candidates }, 200);
+      }
+
+      const coverUploadMatch = pathname.match(/^\/api\/items\/([a-zA-Z0-9_-]{1,64})\/cover$/);
+      if (coverUploadMatch && request.method === 'PUT') {
+        if (!(await verifyOwner(request, env))) {
+          return jsonResponse(request, { error: 'Unauthorized' }, 401);
+        }
+        const id = coverUploadMatch[1];
+        const existing = await env.DB.prepare('SELECT id FROM items WHERE id = ?').bind(id).first();
+        if (!existing) {
+          return jsonResponse(request, { error: 'Item not found' }, 404);
+        }
+        const ct = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(ct)) {
+          return jsonResponse(request, { error: 'Upload must be JPEG, PNG, WebP, or GIF' }, 415);
+        }
+        const buf = await request.arrayBuffer();
+        if (!buf.byteLength || buf.byteLength > 600 * 1024) {
+          return jsonResponse(request, { error: 'Image must be under 600 KB' }, 413);
+        }
+        const bytes = new Uint8Array(buf);
+        const now = new Date().toISOString();
+        const blobRef = `blob:${Date.now().toString(36)}`;
+
+        await env.DB.prepare(
+          `INSERT INTO cover_blobs (item_id, content_type, data, updated_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(item_id) DO UPDATE SET content_type = excluded.content_type, data = excluded.data, updated_at = excluded.updated_at`,
+        )
+          .bind(id, ct, bytes, now)
+          .run();
+
+        await env.DB.prepare('UPDATE items SET cover_url = ?, updated_at = ? WHERE id = ?')
+          .bind(blobRef, now, id)
+          .run();
+
+        const updated = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first();
+        console.log(JSON.stringify({ event: 'cover_uploaded', id, bytes: bytes.byteLength, contentType: ct }));
+        return jsonResponse(request, { item: updated }, 200);
       }
 
       if (pathname === '/api/items' && request.method === 'POST') {
@@ -652,6 +743,7 @@ export default {
         const id = itemMatch[1];
 
         if (request.method === 'DELETE') {
+          await env.DB.prepare('DELETE FROM cover_blobs WHERE item_id = ?').bind(id).run();
           const res = await env.DB.prepare('DELETE FROM items WHERE id = ?').bind(id).run();
           if (!res.meta?.changes) {
             return jsonResponse(request, { error: 'Item not found' }, 404);
@@ -678,7 +770,10 @@ export default {
           const type = body.type !== undefined ? normalizeType(body.type) : existing.type;
           const creator = body.creator !== undefined ? cleanStr(body.creator, 200) : existing.creator;
           const urlVal = body.url !== undefined ? sanitizeUrl(body.url) : existing.url;
-          const coverUrl = body.cover_url !== undefined ? sanitizeUrl(body.cover_url) : (existing.cover_url || '');
+          const coverUrl = body.cover_url !== undefined ? sanitizeCoverRef(body.cover_url) : (existing.cover_url || '');
+          if (body.cover_url !== undefined && !coverUrl.startsWith('blob:')) {
+            await env.DB.prepare('DELETE FROM cover_blobs WHERE item_id = ?').bind(id).run();
+          }
           const status = body.status !== undefined ? normalizeStatus(body.status) : existing.status;
           const priority = body.priority !== undefined ? normalizePriority(body.priority) : (status === 'queue' ? existing.priority : '');
           const finished = body.finished !== undefined ? cleanStr(body.finished, 120) : existing.finished;

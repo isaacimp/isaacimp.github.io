@@ -54,6 +54,10 @@
     notesDraft: '',
     notesTab: 'write',     // write | preview
     editingMeta: false,    // editing metadata record inside detail folio
+    editingCover: false,   // choosing/uploading cover inside detail folio
+    coverCandidates: null, // null = not loaded, [] = none, [...] = loaded
+    coverLoading: false,
+    coverUploading: false,
     brokenCovers: new Set(),
     editMode: false,
     ownerKey: '',
@@ -664,6 +668,10 @@
     state.selectedId = id;
     state.editingNotes = false;
     state.editingMeta = false;
+    state.editingCover = false;
+    state.coverCandidates = null;
+    state.coverLoading = false;
+    state.coverUploading = false;
     state.notesDraft = item.note || '';
     state.notesTab = 'write';
     document.body.classList.add('modal-open');
@@ -681,6 +689,8 @@
     state.selectedId = null;
     state.editingNotes = false;
     state.editingMeta = false;
+    state.editingCover = false;
+    state.coverCandidates = null;
     document.body.classList.remove('modal-open');
     $('detail-backdrop').hidden = true;
     const shelfHash = { all: '#all', favourite: '#favourites', queue: '#queue', log: '#log' }[state.shelf] || '#all';
@@ -714,8 +724,52 @@
       ${item.status === 'queue' || item.status === 'active' ? `<button type="button" class="btn-subtle" data-detail-act="finish">Finish</button>` : ''}
       ${item.status === 'log' || item.status === 'favourite' ? `<button type="button" class="btn-subtle" data-detail-act="reread">+1×</button>` : ''}
       <button type="button" class="btn-subtle" data-detail-act="fav">${item.status === 'favourite' ? 'Remove Favourite' : 'Favourite'}</button>
+      <button type="button" class="btn-subtle" data-detail-act="toggle-cover">${state.editingCover ? 'Close cover picker' : 'Change cover'}</button>
       <button type="button" class="btn-subtle" data-detail-act="toggle-meta">${state.editingMeta ? 'Hide record editor' : 'Edit record'}</button>
     </div>` : '';
+
+    let coverPickerHtml = '';
+    if (isOwner && state.editingCover) {
+      let editionsBlock = '';
+      if (item.type === 'book') {
+        if (state.coverLoading) {
+          editionsBlock = `<div class="cover-editions-head"><span>Searching editions…</span></div>`;
+        } else if (Array.isArray(state.coverCandidates) && state.coverCandidates.length) {
+          editionsBlock = `
+            <div class="cover-editions-head">
+              <span>Editions (${state.coverCandidates.length}) — click to apply</span>
+              <button type="button" class="owner-link" data-detail-act="reload-covers">Refresh</button>
+            </div>
+            <div class="cover-candidates">
+              ${state.coverCandidates.map((c) => `
+                <button type="button" class="cover-cand-btn${item.cover_url === c.url ? ' is-current' : ''}" data-pick-cover="${esc(c.url)}" title="Use cover (${esc(c.source)})">
+                  <img src="${esc(c.url)}" alt="" loading="lazy">
+                </button>
+              `).join('')}
+            </div>`;
+        } else if (Array.isArray(state.coverCandidates)) {
+          editionsBlock = `<div class="cover-editions-head"><span>No alternate editions found automatically — upload an image or paste any cover URL above.</span></div>`;
+        }
+      }
+
+      const currentUrlVal = item.cover_url && !item.cover_url.startsWith('blob:') ? item.cover_url : '';
+      coverPickerHtml = `<div class="cover-picker">
+        <div class="cover-picker-head">
+          <span>Book / Media Cover</span>
+          <button type="button" class="owner-link" data-detail-act="toggle-cover">Close</button>
+        </div>
+        <div class="cover-picker-controls">
+          <input type="file" id="cover-file-input" accept="image/*" hidden>
+          <button type="button" class="btn-primary" id="cover-upload-btn"${state.coverUploading ? ' disabled' : ''}>${state.coverUploading ? 'Uploading…' : 'Upload image…'}</button>
+          <button type="button" class="btn-subtle" data-detail-act="clear-cover">Use typographic cover</button>
+        </div>
+        <form id="cover-url-form" class="cover-url-form">
+          <input type="url" id="cover-paste-url" value="${esc(currentUrlVal)}" placeholder="Or paste any cover image URL (https://…)">
+          <button type="submit" class="btn-subtle">Use URL</button>
+        </form>
+        ${editionsBlock}
+      </div>`;
+    }
 
     const metaEditor = isOwner && state.editingMeta ? `<div class="detail-edit-panel">
       <form id="detail-meta-form" class="detail-edit-form">
@@ -724,7 +778,7 @@
         <label class="span-4">Source URL<input type="url" name="url" value="${esc(item.url)}" placeholder="https://…"></label>
         <label class="span-4">Cover image URL
           <div class="cover-input-row">
-            <input type="url" name="cover_url" id="detail-cover-input" value="${esc(item.cover_url || '')}" placeholder="Leave blank for typographic cover">
+            <input type="text" name="cover_url" id="detail-cover-input" value="${esc(item.cover_url || '')}" placeholder="Leave blank for typographic cover">
             <button type="button" class="btn-subtle" id="detail-find-cover">Find cover</button>
             <button type="button" class="btn-ghost" id="detail-clear-cover">Clear</button>
           </div>
@@ -819,6 +873,7 @@
       <div class="detail-hero">
         <div class="detail-cover-col">
           ${renderCoverPlate(item, { eager: true })}
+          ${isOwner ? `<button type="button" class="owner-link cover-change-trigger" data-detail-act="toggle-cover">${state.editingCover ? 'Close cover' : 'Change cover'}</button>` : ''}
         </div>
         <div>
           <h2 id="detail-title" class="detail-title">${esc(item.title)}</h2>
@@ -831,6 +886,7 @@
         </div>
       </div>
 
+      ${coverPickerHtml}
       ${metaEditor}
 
       <section class="detail-notes-section" aria-label="Notes">
@@ -1056,6 +1112,97 @@
     return data.cover_url || '';
   }
 
+  async function loadCoverCandidates(item) {
+    if (!item || item.type !== 'book') {
+      state.coverCandidates = [];
+      return;
+    }
+    state.coverLoading = true;
+    renderDetail();
+    try {
+      const q = new URLSearchParams({ title: item.title, creator: item.creator || '', type: item.type });
+      const data = await apiFetch(`/api/cover?${q.toString()}`);
+      state.coverCandidates = Array.isArray(data.candidates) ? data.candidates : [];
+    } catch (_) {
+      state.coverCandidates = [];
+    } finally {
+      state.coverLoading = false;
+      renderDetail();
+    }
+  }
+
+  async function applyCoverUrl(item, nextUrl) {
+    try {
+      state.brokenCovers.delete(item.id);
+      await apiFetch(`/api/items/${item.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ cover_url: nextUrl }),
+      });
+      await loadItems(true);
+      toast(nextUrl ? 'Cover updated' : 'Switched to typographic cover');
+    } catch (err) {
+      toast(err.message || 'Could not update cover');
+    }
+  }
+
+  function resizeImageToJpeg(file, maxHeight = 760, quality = 0.86) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read file'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.onload = () => {
+          const scale = img.height > maxHeight ? maxHeight / img.height : 1;
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx2d = canvas.getContext('2d');
+          ctx2d.fillStyle = '#ffffff';
+          ctx2d.fillRect(0, 0, w, h);
+          ctx2d.drawImage(img, 0, 0, w, h);
+          canvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error('Image encoding failed'))),
+            'image/jpeg',
+            quality,
+          );
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadCoverFile(item, file) {
+    if (!file) return;
+    state.coverUploading = true;
+    renderDetail();
+    try {
+      const blob = await resizeImageToJpeg(file, 760, 0.86);
+      const res = await fetch(`${API_BASE}/api/items/${encodeURIComponent(item.id)}/cover`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${state.ownerKey}`,
+          'Content-Type': 'image/jpeg',
+        },
+        body: blob,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+      state.brokenCovers.delete(item.id);
+      state.coverUploading = false;
+      state.editingCover = false;
+      await loadItems(true);
+      toast('Cover uploaded');
+    } catch (err) {
+      state.coverUploading = false;
+      renderDetail();
+      toast(err.message || 'Cover upload failed');
+    }
+  }
+
   async function handleQuickAdd(e) {
     e.preventDefault();
     const urlVal = $('qa-url').value.trim();
@@ -1138,7 +1285,27 @@
     }
     if (act === 'toggle-meta') {
       state.editingMeta = !state.editingMeta;
+      if (state.editingMeta) state.editingCover = false;
       renderDetail();
+      return;
+    }
+    if (act === 'toggle-cover') {
+      state.editingCover = !state.editingCover;
+      if (state.editingCover) {
+        state.editingMeta = false;
+        renderDetail();
+        if (state.coverCandidates === null) loadCoverCandidates(item);
+      } else {
+        renderDetail();
+      }
+      return;
+    }
+    if (act === 'reload-covers') {
+      loadCoverCandidates(item);
+      return;
+    }
+    if (act === 'clear-cover') {
+      await applyCoverUrl(item, '');
       return;
     }
 
@@ -1316,6 +1483,18 @@
         return;
       }
 
+      const pickBtn = e.target.closest('[data-pick-cover]');
+      if (pickBtn) {
+        const item = state.items.find((i) => i.id === state.selectedId);
+        if (item) applyCoverUrl(item, pickBtn.dataset.pickCover);
+        return;
+      }
+
+      if (e.target.id === 'cover-upload-btn') {
+        $('cover-file-input')?.click();
+        return;
+      }
+
       if (e.target.id === 'detail-find-cover') {
         const form = $('detail-meta-form');
         const fd = new FormData(form);
@@ -1351,10 +1530,26 @@
       }
     });
 
+    $('detail-content')?.addEventListener('change', (e) => {
+      if (e.target.id === 'cover-file-input') {
+        const file = e.target.files?.[0];
+        const item = state.items.find((i) => i.id === state.selectedId);
+        if (file && item) uploadCoverFile(item, file);
+        e.target.value = '';
+      }
+    });
+
     $('detail-content')?.addEventListener('submit', (e) => {
       if (e.target.id === 'detail-meta-form') {
         e.preventDefault();
         handleDetailMetaSubmit(e.target);
+        return;
+      }
+      if (e.target.id === 'cover-url-form') {
+        e.preventDefault();
+        const item = state.items.find((i) => i.id === state.selectedId);
+        const val = ($('cover-paste-url')?.value || '').trim();
+        if (item) applyCoverUrl(item, val);
       }
     });
 
@@ -1457,6 +1652,7 @@
       if (e.key === 'Escape') {
         if (state.selectedId) {
           if (state.editingNotes) { state.editingNotes = false; renderDetail(); return; }
+          if (state.editingCover) { state.editingCover = false; renderDetail(); return; }
           if (state.editingMeta) { state.editingMeta = false; renderDetail(); return; }
           closeDetail();
           return;
