@@ -4,6 +4,7 @@
   const API_BASE = 'https://isaac-library.imorrisperrott.workers.dev';
   const OWNER_KEY_STORAGE = 'library_owner_key_v1';
   const LAYOUT_STORAGE = 'library_layout_v1';
+  const ITEMS_CACHE_STORAGE = 'library_items_cache_v1';
 
   const TYPE_LABELS = {
     book: 'Book',
@@ -41,7 +42,7 @@
     error: null,
     layout: 'shelf',       // shelf | table
     shelf: 'all',          // all | favourite | queue | log
-    type: 'all',           // all | book | film | video | essay | podcast | paper | other
+    type: 'book',          // book (default) | all | film | video | essay | podcast | paper | other
     year: 'all',
     category: 'all',
     priority: 'all',
@@ -89,6 +90,17 @@
     let h = 0;
     for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
     return Math.abs(h) % 4;
+  }
+
+  function shortHash(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+
+  function coverImgSrc(item) {
+    if (!item.cover_url) return '';
+    return `${API_BASE}/api/cover-img/${encodeURIComponent(item.id)}?v=${shortHash(item.cover_url)}`;
   }
 
   function toast(msg) {
@@ -244,19 +256,47 @@
     return data;
   }
 
-  async function loadItems() {
-    state.loading = true;
+  function hydrateFromCache() {
+    try {
+      const raw = localStorage.getItem(ITEMS_CACHE_STORAGE);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.items)) return false;
+      state.items = parsed.items;
+      state.stats = parsed.stats || null;
+      state.loading = false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function loadItems(forceRender = false) {
+    const hadItems = state.items.length > 0;
+    if (!hadItems) state.loading = true;
     state.error = null;
+    const prevSnapshot = hadItems ? JSON.stringify(state.items) : '';
     try {
       const data = await apiFetch('/api/items');
-      state.items = data.items || [];
-      state.stats = data.stats || null;
-    } catch (err) {
-      state.error = err.message || 'Could not reach library database.';
-    } finally {
+      const nextItems = data.items || [];
+      const nextStats = data.stats || null;
+      const nextSnapshot = JSON.stringify(nextItems);
+      state.items = nextItems;
+      state.stats = nextStats;
+      try {
+        localStorage.setItem(ITEMS_CACHE_STORAGE, JSON.stringify({ items: nextItems, stats: nextStats, updatedAt: data.updatedAt || '' }));
+      } catch (_) {}
       state.loading = false;
-      renderAll();
-      if (state.selectedId) renderDetail();
+      if (forceRender || !hadItems || nextSnapshot !== prevSnapshot) {
+        renderAll();
+        if (state.selectedId) renderDetail();
+      }
+    } catch (err) {
+      state.loading = false;
+      if (!hadItems) {
+        state.error = err.message || 'Could not reach library database.';
+        renderAll();
+      }
     }
   }
 
@@ -286,15 +326,20 @@
     return q.split(/\s+/).every((word) => hay.includes(word));
   }
 
+  function scopedItems() {
+    if (state.type === 'all') return state.items;
+    return state.items.filter((i) => i.type === state.type);
+  }
+
   function shelfItems(shelf) {
-    if (shelf === 'all') return state.items;
-    return state.items.filter((i) => i.status === shelf);
+    const base = scopedItems();
+    if (shelf === 'all') return base;
+    return base.filter((i) => i.status === shelf);
   }
 
   function filteredItems() {
     const q = state.search.trim().toLowerCase();
     return shelfItems(state.shelf).filter((item) => {
-      if (state.type !== 'all' && item.type !== state.type) return false;
       if (state.category !== 'all' && topCategory(item.category) !== state.category) return false;
       if (state.shelf === 'queue' && state.priority !== 'all') {
         if ((item.priority || '') !== state.priority) return false;
@@ -340,13 +385,15 @@
   /* ------------------------------------------------------------------------
      Cover Plate Renderer (Untouched Art | Matted Specimen | Typographic Cloth)
      ------------------------------------------------------------------------ */
-  function renderCoverPlate(item) {
+  function renderCoverPlate(item, opts = {}) {
     const hasCover = Boolean(item.cover_url) && !state.brokenCovers.has(item.id);
     const isWidescreen = item.type === 'video' || item.type === 'essay' || item.type === 'paper';
+    const imgSrc = hasCover ? coverImgSrc(item) : '';
+    const loadAttrs = opts.eager ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
 
     if (hasCover && !isWidescreen) {
       return `<div class="cover-slot">
-        <img class="cover-img-natural" src="${esc(item.cover_url)}" alt="${esc(item.title)}" loading="lazy" data-cover-id="${esc(item.id)}">
+        <img class="cover-img-natural" src="${esc(imgSrc)}" alt="${esc(item.title)}" ${loadAttrs} data-cover-id="${esc(item.id)}">
       </div>`;
     }
 
@@ -354,7 +401,7 @@
       return `<div class="cover-slot"><div class="cover-frame">
         <div class="cover-specimen">
           <div class="specimen-thumb-wrap">
-            <img class="specimen-thumb" src="${esc(item.cover_url)}" alt="${esc(item.title)}" loading="lazy" data-cover-id="${esc(item.id)}">
+            <img class="specimen-thumb" src="${esc(imgSrc)}" alt="${esc(item.title)}" ${loadAttrs} data-cover-id="${esc(item.id)}">
           </div>
           <div class="specimen-body">
             <div class="specimen-kicker">${esc(TYPE_LABELS[item.type] || item.type)}${item.category ? ` · ${esc(topCategory(item.category))}` : ''}</div>
@@ -405,11 +452,12 @@
   }
 
   function renderTabsAndFacets() {
+    const scoped = scopedItems();
     const counts = {
-      all: state.items.length,
-      favourite: state.items.filter((i) => i.status === 'favourite').length,
-      queue: state.items.filter((i) => i.status === 'queue').length,
-      log: state.items.filter((i) => i.status === 'log').length,
+      all: scoped.length,
+      favourite: scoped.filter((i) => i.status === 'favourite').length,
+      queue: scoped.filter((i) => i.status === 'queue').length,
+      log: scoped.filter((i) => i.status === 'log').length,
     };
     document.querySelectorAll('.tab').forEach((btn) => {
       const s = btn.dataset.shelf;
@@ -422,25 +470,21 @@
       btn.setAttribute('aria-pressed', String(btn.dataset.layout === state.layout));
     });
 
-    const base = shelfItems(state.shelf);
-    const typeCounts = {};
-    for (const item of base) typeCounts[item.type] = (typeCounts[item.type] || 0) + 1;
-    const typesToShow = TYPE_ORDER.filter((t) => (typeCounts[t] || 0) > 0 || state.type === t);
-
-    const showTypes = typesToShow.length > 1 || state.editMode;
-    const typeBar = $('type-bar');
-    if (!showTypes) {
-      typeBar.hidden = true;
-    } else {
-      typeBar.hidden = false;
-      const list = state.editMode ? TYPE_ORDER : typesToShow;
-      const chips = [
-        `<button type="button" class="type-chip" data-type="all" aria-pressed="${state.type === 'all'}">All <span class="n">${base.length}</span></button>`,
-        ...list.map((t) => `<button type="button" class="type-chip" data-type="${t}" aria-pressed="${state.type === t}">${TYPE_PLURALS[t]} <span class="n">${typeCounts[t] || 0}</span></button>`),
+    // Populate side media scope dropdown (Books default, plus All media and any present types)
+    const allTypeCounts = {};
+    for (const item of state.items) allTypeCounts[item.type] = (allTypeCounts[item.type] || 0) + 1;
+    const scopeEl = $('media-scope');
+    if (scopeEl) {
+      const nonBookTypes = TYPE_ORDER.filter((t) => t !== 'book' && ((allTypeCounts[t] || 0) > 0 || state.editMode || state.type === t));
+      const opts = [
+        `<option value="book"${state.type === 'book' ? ' selected' : ''}>Books</option>`,
+        ...nonBookTypes.map((t) => `<option value="${t}"${state.type === t ? ' selected' : ''}>${TYPE_PLURALS[t]}${allTypeCounts[t] ? ` (${allTypeCounts[t]})` : ''}</option>`),
+        `<option value="all"${state.type === 'all' ? ' selected' : ''}>All media</option>`,
       ];
-      typeBar.innerHTML = chips.join('');
+      scopeEl.innerHTML = opts.join('');
     }
 
+    const base = shelfItems(state.shelf);
     const controls = $('view-controls');
     const html = [];
     const cats = [...new Set(base.map((i) => topCategory(i.category)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -483,11 +527,10 @@
 
     controls.innerHTML = html.join('');
     const filterBar = $('filter-bar');
-    if (filterBar) filterBar.hidden = !showTypes && html.length === 0;
+    if (filterBar) filterBar.hidden = html.length === 0;
 
     const af = $('active-filters');
     const activeBits = [];
-    if (state.type !== 'all') activeBits.push(`type: ${TYPE_LABELS[state.type]}`);
     if (state.year !== 'all') activeBits.push(`year: ${state.year}`);
     if (state.category !== 'all') activeBits.push(`topic: ${state.category}`);
     if (state.priority !== 'all') activeBits.push(`priority: ${state.priority}`);
@@ -506,10 +549,10 @@
      Shelf View (Bookshelf / Cover Array)
      ------------------------------------------------------------------------ */
   function renderShelfCards(list) {
-    const multipleTypes = new Set(state.items.map((i) => i.type)).size > 1;
-    return `<ul class="shelf-grid">${list.map((item) => {
+    const showType = state.type === 'all' && new Set(list.map((i) => i.type)).size > 1;
+    return `<ul class="shelf-grid">${list.map((item, idx) => {
       const meta = [];
-      if (multipleTypes) meta.push(TYPE_LABELS[item.type].toLowerCase());
+      if (showType) meta.push(TYPE_LABELS[item.type].toLowerCase());
       if (item.finished) meta.push(esc(item.finished));
       else if (item.status === 'queue') meta.push(esc(item.priority || 'queue'));
       if (item.times > 1) meta.push(`<span class="meta-times">${item.times}×</span>`);
@@ -519,7 +562,7 @@
 
       return `<li class="shelf-card">
         <button type="button" class="shelf-btn" data-open-id="${esc(item.id)}">
-          ${renderCoverPlate(item)}
+          ${renderCoverPlate(item, { eager: idx < 6 })}
           <div class="card-caption">
             <div class="card-title">${esc(item.title)}</div>
             ${item.creator ? `<div class="card-creator">${esc(item.creator)}</div>` : ''}
@@ -775,7 +818,7 @@
 
       <div class="detail-hero">
         <div class="detail-cover-col">
-          ${renderCoverPlate(item)}
+          ${renderCoverPlate(item, { eager: true })}
         </div>
         <div>
           <h2 id="detail-title" class="detail-title">${esc(item.title)}</h2>
@@ -1042,7 +1085,8 @@
       };
       const { item } = await apiFetch('/api/items', { method: 'POST', body: JSON.stringify(payload) });
       $('quick-add-form').reset();
-      await loadItems();
+      if (state.type !== 'all' && state.type !== item.type) state.type = item.type;
+      await loadItems(true);
       toast(`Added “${item.title}”`);
     } catch (err) {
       toast(err.message || 'Failed to add item');
@@ -1186,11 +1230,11 @@
       btn.addEventListener('click', () => setLayout(btn.dataset.layout));
     });
 
-    // Type facet clicks
-    $('type-bar')?.addEventListener('click', (e) => {
-      const chip = e.target.closest('.type-chip');
-      if (!chip) return;
-      state.type = chip.dataset.type;
+    // Media scope dropdown (Books default, plus All media / Films / Videos...)
+    $('media-scope')?.addEventListener('change', (e) => {
+      state.type = e.target.value;
+      state.year = 'all';
+      state.category = 'all';
       renderAll();
     });
 
@@ -1210,7 +1254,6 @@
 
     $('active-filters')?.addEventListener('click', (e) => {
       if (!e.target.closest('#btn-clear-filters')) return;
-      state.type = 'all';
       state.year = 'all';
       state.category = 'all';
       state.priority = 'all';
@@ -1459,7 +1502,11 @@
   if (new URLSearchParams(location.search).has('edit')) {
     enterEditMode();
   }
-  loadItems().then(() => {
+  if (hydrateFromCache()) {
+    renderAll();
     if (state.selectedId) openDetail(state.selectedId);
+  }
+  loadItems().then(() => {
+    if (state.selectedId && $('detail-backdrop').hidden) openDetail(state.selectedId);
   });
 })();

@@ -427,6 +427,51 @@ export default {
         return jsonResponse(request, { ok: true, service: 'isaac-library' }, 200, {}, true);
       }
 
+      const coverImgMatch = pathname.match(/^\/api\/cover-img\/([a-zA-Z0-9_-]{1,64})$/);
+      if (coverImgMatch && request.method === 'GET') {
+        const id = coverImgMatch[1];
+        const cache = caches.default;
+        const cacheKey = new Request(url.toString(), { method: 'GET' });
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+
+        const row = await env.DB.prepare('SELECT cover_url FROM items WHERE id = ?').bind(id).first();
+        const coverUrl = row ? sanitizeUrl(row.cover_url) : '';
+        if (!coverUrl) {
+          return new Response('Not found', { status: 404, headers: corsHeaders(request, true) });
+        }
+
+        const parsedCover = new URL(coverUrl);
+        if (isBlockedHost(parsedCover.hostname)) {
+          return new Response('Forbidden', { status: 403, headers: corsHeaders(request, true) });
+        }
+
+        const upstream = await fetch(coverUrl, {
+          redirect: 'follow',
+          headers: { 'User-Agent': 'isaac-library/1.0 (+https://isaacmp.xyz/library/)' },
+          cf: { cacheEverything: true, cacheTtl: 2592000 },
+        });
+        if (!upstream.ok || !upstream.body) {
+          return new Response('Upstream error', { status: 502, headers: corsHeaders(request, true) });
+        }
+
+        const contentType = upstream.headers.get('Content-Type') || 'image/jpeg';
+        if (!contentType.toLowerCase().startsWith('image/')) {
+          return new Response('Invalid content type', { status: 415, headers: corsHeaders(request, true) });
+        }
+
+        const headers = new Headers({
+          'Content-Type': contentType,
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'Access-Control-Allow-Origin': '*',
+        });
+        const [toClient, toCache] = upstream.body.tee();
+        const clientResp = new Response(toClient, { status: 200, headers });
+        const cacheResp = new Response(toCache, { status: 200, headers });
+        ctx.waitUntil(cache.put(cacheKey, cacheResp).catch(() => {}));
+        return clientResp;
+      }
+
       if (pathname === '/api/items' && request.method === 'GET') {
         const typeFilter = url.searchParams.get('type');
         const statusFilter = url.searchParams.get('status');

@@ -7,6 +7,7 @@
   <meta name="description" content="Books, films, videos, essays, and other media I return to, queue, and log.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://isaac-library.imorrisperrott.workers.dev" crossorigin>
   <script>
     (function () {
       function applyTheme() {
@@ -131,6 +132,10 @@
         <button type="button" role="tab" id="tab-log" class="tab" data-shelf="log" aria-selected="false">Log <span class="tab-n" data-count="log"></span></button>
       </nav>
       <div class="toolbar-right">
+        <select id="media-scope" class="select-inline media-scope" aria-label="Media type">
+          <option value="book">Books</option>
+          <option value="all">All media</option>
+        </select>
         <input
           type="search"
           id="search-input"
@@ -149,7 +154,6 @@
     </div>
 
     <div id="filter-bar" class="filter-bar" hidden>
-      <div id="type-bar" class="type-bar" role="group" aria-label="Filter by media type" hidden></div>
       <span id="view-controls" class="view-controls"></span>
     </div>
 
