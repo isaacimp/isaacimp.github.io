@@ -9,7 +9,7 @@ const port = Number(process.env.PORT) || 8000;
 
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
-  '.xml': 'application/xml', '.txt': 'text/plain', '.pdf': 'application/pdf',
+  '.xml': 'application/xml', '.txt': 'text/plain', '.md': 'text/markdown; charset=utf-8', '.pdf': 'application/pdf',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp',
   '.dmg': 'application/x-apple-diskimage'
 };
@@ -18,7 +18,7 @@ const build = () => spawnSync(process.execPath, [path.join(__dirname, 'build.js'
 build();
 
 let timer;
-for (const dir of ['content', 'theme', 'public', 'engine']) {
+for (const dir of ['content', 'theme', 'public', 'engine', 'reading']) {
   fs.watch(path.join(root, dir), { recursive: true }, (_, filename) => {
     if (dir === 'engine' && filename === 'serve.js') return;
     clearTimeout(timer);

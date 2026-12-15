@@ -2,6 +2,9 @@ const { escapeHtml: esc, slugify, formatDate, formatShortDate, formatMonth, isoT
 
 const LEMNISCATE = `<svg viewBox="0 0 130 100" fill="none" aria-hidden="true"><path d="M 101,50 C 101,64 80,64 65,50 C 50,36 29,36 29,50 C 29,64 50,64 65,50 C 80,36 101,36 101,50 Z" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+const DAY_NIGHT_SUB = `<button class="plate-toggle" type="button" aria-label="Switch between day and night" title="Switch day / night" data-switch><span class="dn-day">Day</span><span class="dn-sep"> / </span><span class="dn-night">Night</span></button>`;
+const PLATE_CAPTION = `<button class="plate-caption" type="button" aria-label="Switch between day and night" title="Switch day / night" data-switch><span class="dn-day">Day</span><span class="dn-sep"> / </span><span class="dn-night">Night</span></button>`;
+
 const DOME_STARS = [
   ['28%', '22%', '0s', '7s'],
   ['62%', '18%', '2.1s', '9s'],
@@ -24,7 +27,7 @@ module.exports = function createTemplates({ site, css }) {
 <nav aria-label="Site">
 ${site.nav.map(item => `<a href="${item.path}"${isHere(item.path, here)}>${esc(item.label)}</a>`).join('\n')}
 </nav>
-<button class="mode" type="button" aria-label="Switch between day and night mode" title="Day or night (press d)" data-switch><span class="to-dark">night</span><span class="to-light">day</span></button>
+${DAY_NIGHT_SUB}
 </header>`;
 
   const footer = `<footer class="bar foot">
@@ -37,10 +40,10 @@ ${site.nav.map(item => `<a href="${item.path}"${isHere(item.path, here)}>${esc(i
   const themeScript = `function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
 function syncPlates(){const d=isDark(),l=document.querySelector('.plate-light'),n=document.querySelector('.plate-dark');if(l&&n){l.setAttribute('aria-hidden',String(d));n.setAttribute('aria-hidden',String(!d))}}
 function applyTheme(){let t=null;try{t=localStorage.getItem('theme')}catch{}if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;syncPlates()}
-function toggleTheme(){const r=document.documentElement,d=isDark(),flip=()=>{r.dataset.theme=d?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch{}syncPlates()};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(flip);else flip()}
+function toggleTheme(){const r=document.documentElement,d=isDark(),flip=()=>{r.classList.add('switching');r.dataset.theme=d?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch{}syncPlates()};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const vt=document.startViewTransition(flip);vt.finished.finally(()=>r.classList.remove('switching'))}else{flip();requestAnimationFrame(()=>r.classList.remove('switching'))}}
 applyTheme();document.documentElement.classList.add('js');
 addEventListener('DOMContentLoaded',syncPlates);addEventListener('pageshow',applyTheme);document.addEventListener('prerenderingchange',applyTheme);
-document.addEventListener('click',e=>{if(e.target.closest('.mode,[data-dome-toggle]'))toggleTheme()});
+document.addEventListener('click',e=>{if(e.target.closest('.plate-toggle,.plate-caption,[data-dome-toggle]'))toggleTheme()});
 document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key==='d'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!a?.isContentEditable&&!/INPUT|TEXTAREA|SELECT/.test(a?.tagName||''))toggleTheme()});`;
 
   const tipScript = `let openTerm=null;
@@ -120,13 +123,17 @@ ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${foote
 <div class="folio">
 <header class="folio-top">
 <span class="brand">${LEMNISCATE}<span>${esc(host(site.url))}${site.location ? ` · ${esc(site.location)}` : ''}</span></span>
-<button class="mode" type="button" aria-label="Switch between day and night mode" title="Day or night (press d)" data-switch><span class="to-dark">night</span><span class="to-light">day</span></button>
 </header>
 
-<div class="plate-wrap" data-dome-toggle title="Click dome for day / night">
+<div class="cenotaph-stage">
+<div class="plate-wrap" data-dome-toggle title="Switch between day and night">
 <img class="plate-light" src="/img/cenotaph-day.webp" width="1120" height="626" decoding="sync" fetchpriority="high" alt="Architectural cross-section of the Cenotaph for Newton, daylight">
-<img class="plate-dark" src="/img/cenotaph-night.webp" width="1120" height="626" decoding="async" aria-hidden="true" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
+<img class="plate-dark" src="/img/cenotaph-night.webp" width="1120" height="626" decoding="sync" aria-hidden="true" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
+<img class="dome-preview dome-preview-night" src="/img/cenotaph-night.webp" width="1120" height="626" decoding="sync" aria-hidden="true" alt="">
+<img class="dome-preview dome-preview-day" src="/img/cenotaph-day.webp" width="1120" height="626" decoding="sync" aria-hidden="true" alt="">
 <div class="dome-stars" aria-hidden="true">${DOME_STARS}</div>
+</div>
+<div class="caption-row">${PLATE_CAPTION}</div>
 </div>
 
 <div class="folio-head">
@@ -168,6 +175,7 @@ ${writing.map(doc => `<li><a href="${doc.path}">${esc(doc.title)}</a><span class
 <section class="block">
 <div class="sec-head"><h2>Elsewhere</h2></div>
 <div class="elsewhere">
+<a href="/reading/">Reading</a>
 <a href="/uses.html">Uses</a>
 <a href="/bookmarks.html">Bookmarks</a>
 ${site.links.map(link => `<a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.label)}</a>`).join('\n')}
@@ -179,7 +187,6 @@ ${site.links.map(link => `<a href="${esc(link.url)}" target="_blank" rel="noopen
 
 <footer class="colophon">
 <span>${esc(site.maxim || 'Problems are inevitable. Problems are soluble.')}</span>
-<span data-switch>press d for day/night</span>
 </footer>
 </div>`
   });
@@ -292,6 +299,7 @@ ${branch('Home', '/')}
 ${branch('Now', '/now/', nowDocs.map(doc => [formatDate(doc.date), `/now/#${doc.slug}`]), 'inline')}
 ${branch('Projects', '/projects/', projects.map(doc => [doc.title, doc.path]))}
 ${branch('Writing', '/writing/', writing.map(doc => [doc.title, doc.path]))}
+${branch('Reading', '/reading/')}
 ${pages.map(doc => branch(doc.title, doc.path)).join('\n')}
 ${branch('Tags', '/tags/', tags.map(group => [group.tag, `/tags/#${slugify(group.tag)}`]), 'inline')}
 ${branch('Feed', '/feed.xml')}

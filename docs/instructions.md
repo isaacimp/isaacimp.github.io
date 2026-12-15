@@ -5,6 +5,7 @@
 - `content/now.md` is your single `Now` log — just add a new `## YYYY-MM-DD` heading at the top in Obsidian and write underneath it
 - `content/bookmarks.md` and `content/uses.md` are standalone markdown pages
 - `content/writing/` and `content/projects/` hold one markdown file per item
+- `reading/` is the standalone reading page served at `/reading/` (`reading/books.md` is your plain-text source of truth)
 - `content/site.json` holds your name, URL, location, email, David Deutsch maxim, nav links, and social links
 - `content/img/` holds the Day/Night Cenotaph plates (`cenotaph-day.webp`, `cenotaph-night.webp`, plus `cenotaph-day.jpg` for Open Graph) and referenced photos; `content/pdfs/` holds PDFs
 - `theme/style.css` is all the CSS, inlined into every built page

@@ -75,11 +75,60 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 [data-switch] { display: none; }
 .js [data-switch] { display: revert; }
 
-.mode {
-  background: none; border: 0; padding: 0.25rem 0.1rem;
-  font: 400 0.78rem/1 var(--ui); color: var(--muted); cursor: pointer;
+/* 1700s Royal Society Italic Serif Plate Caption & Day / Night Switch */
+.plate-caption,
+.plate-toggle {
+  background: none; border: 0; padding: 0.2rem 0.2rem;
+  font: italic 400 0.94rem/1.3 var(--read);
+  letter-spacing: 0.015em;
+  color: var(--muted); cursor: pointer;
 }
-.mode:hover { color: var(--accent); }
+.caption-row { text-align: center; margin: 0.35rem 0 1.3rem; }
+.plate-caption .fig-num { opacity: 0.75; }
+.plate-caption .dn-sep, .plate-toggle .dn-sep { opacity: 0.45; }
+.plate-caption .dn-day, .plate-toggle .dn-day {
+  color: var(--fg);
+  text-decoration: underline var(--highlight) 1.5px;
+  text-underline-offset: 0.24em;
+}
+.plate-caption .dn-night, .plate-toggle .dn-night { color: var(--muted); }
+
+:root[data-theme="dark"] .plate-caption .dn-day,
+:root[data-theme="dark"] .plate-toggle .dn-day { color: var(--muted); text-decoration: none; }
+:root[data-theme="dark"] .plate-caption .dn-night,
+:root[data-theme="dark"] .plate-toggle .dn-night {
+  color: var(--fg);
+  text-decoration: underline var(--highlight) 1.5px;
+  text-underline-offset: 0.24em;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .plate-caption .dn-day,
+  :root:not([data-theme="light"]) .plate-toggle .dn-day { color: var(--muted); text-decoration: none; }
+  :root:not([data-theme="light"]) .plate-caption .dn-night,
+  :root:not([data-theme="light"]) .plate-toggle .dn-night {
+    color: var(--fg);
+    text-decoration: underline var(--highlight) 1.5px;
+    text-underline-offset: 0.24em;
+  }
+}
+
+.plate-caption:hover .dn-night,
+.plate-toggle:hover .dn-night,
+.cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-night { color: var(--accent); }
+:root[data-theme="dark"] .plate-caption:hover .dn-day,
+:root[data-theme="dark"] .plate-toggle:hover .dn-day,
+:root[data-theme="dark"] .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-day { color: var(--accent); }
+:root[data-theme="dark"] .plate-caption:hover .dn-night,
+:root[data-theme="dark"] .plate-toggle:hover .dn-night,
+:root[data-theme="dark"] .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-night { color: var(--fg); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .plate-caption:hover .dn-day,
+  :root:not([data-theme="light"]) .plate-toggle:hover .dn-day,
+  :root:not([data-theme="light"]) .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-day { color: var(--accent); }
+  :root:not([data-theme="light"]) .plate-caption:hover .dn-night,
+  :root:not([data-theme="light"]) .plate-toggle:hover .dn-night,
+  :root:not([data-theme="light"]) .cenotaph-stage:has(.plate-wrap:hover) .plate-caption .dn-night { color: var(--fg); }
+}
 
 /* Glossary tooltips [[word|explanation]] */
 .js .term { color: var(--fg); text-decoration: underline var(--highlight) 2px; text-underline-offset: 0.18em; cursor: help; }
@@ -121,17 +170,16 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .plate-wrap {
   position: relative;
   max-width: 560px;
-  margin: 0 auto 0.9rem;
+  margin: 0.25rem auto 0.25rem;
   cursor: pointer;
   user-select: none;
+  aspect-ratio: 1120 / 626;
 }
 .plate-wrap img {
-  display: block; width: 100%; height: auto;
-  aspect-ratio: 1120 / 626; object-fit: contain;
-  -webkit-mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 84%, transparent 100%);
-  mask-image: radial-gradient(ellipse 96% 94% at 50% 50%, #000 84%, transparent 100%);
+  display: block; width: 100%; height: 100%;
+  object-fit: contain; pointer-events: none;
 }
-.plate-light { opacity: 1; }
+.plate-light { position: absolute; inset: 0; opacity: 1; }
 .plate-dark { position: absolute; inset: 0; opacity: 0; }
 
 :root[data-theme="dark"] .plate-light { opacity: 0; }
@@ -141,11 +189,55 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   :root:not([data-theme="light"]) .plate-dark { opacity: 1; }
 }
 
+/* Circular Dome Aperture: outer stonework stays steady; strictly the inner hollow sphere shifts on hover */
+.dome-preview {
+  position: absolute; inset: 0;
+  clip-path: circle(24.0% at 49.9% 47.8%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  z-index: 3;
+}
+:root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-night {
+  opacity: 0.96;
+}
+:root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-stars {
+  opacity: 0.95;
+}
+:root:not([data-theme="dark"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .star {
+  animation-play-state: running;
+}
+:root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-night {
+  opacity: 0;
+}
+:root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-day {
+  opacity: 0.96;
+}
+:root[data-theme="dark"]:not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-stars {
+  opacity: 0.1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-night {
+    opacity: 0;
+  }
+  :root:not([data-theme="light"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-preview-day {
+    opacity: 0.96;
+  }
+  :root:not([data-theme="light"]):not(.switching) .cenotaph-stage:has(.plate-wrap:hover, .plate-caption:hover) .dome-stars {
+    opacity: 0.1;
+  }
+}
+
+:root.switching .dome-preview,
+:root.switching .dome-stars {
+  transition: none !important;
+}
+
 .dome-stars {
   position: absolute;
   left: 33%; top: 14%; width: 34%; height: 54%;
   border-radius: 50%; overflow: hidden; pointer-events: none;
-  opacity: 0;
+  z-index: 4; opacity: 0;
+  transition: opacity 0.4s ease;
 }
 .star {
   position: absolute; width: 2px; height: 2px; border-radius: 50%;
@@ -383,7 +475,7 @@ pre code { padding: 0; background: none; }
 }
 
 @media print {
-  .skip, header.bar, footer.bar, .folio-top, .pager, .toc, .colophon, .plate-dark, .dome-stars { display: none; }
+  .skip, header.bar, footer.bar, .folio-top, .caption-row, .pager, .toc, .colophon, .plate-dark, .dome-preview, .dome-stars { display: none; }
   :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
     --bg: #fff; --fg: #000; --muted: #444; --accent: #000; --line: #ccc;
     color-scheme: light;
