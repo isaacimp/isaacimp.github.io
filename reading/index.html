@@ -2,12 +2,199 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Redirecting to Library — Isaac</title>
-  <meta http-equiv="refresh" content="0;url=/library/">
-  <link rel="canonical" href="https://isaacmp.xyz/library/">
-  <script>location.replace('/library/' + location.search + location.hash);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading — Isaac</title>
+  <meta name="description" content="Books and other media I'm reading, returning to, and logging.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://isaac-library.imorrisperrott.workers.dev" crossorigin>
+  <script>
+    (function () {
+      function applyTheme() {
+        var theme = null;
+        try { theme = localStorage.getItem('theme'); } catch (_) {}
+        if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+        else delete document.documentElement.dataset.theme;
+      }
+      applyTheme();
+      document.documentElement.classList.add('js');
+      addEventListener('pageshow', applyTheme);
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-  <p>Moved to <a href="/library/">/library/</a>.</p>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 130 100" fill="none" aria-hidden="true"><path d="M 101,50 C 101,64 80,64 65,50 C 50,36 29,36 29,50 C 29,64 50,64 65,50 C 80,36 101,36 101,50 Z" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Isaac</span>
+    </a>
+    <nav aria-label="Site">
+      <a href="/now/">Now</a>
+      <a href="/projects/">Projects</a>
+      <a href="/writing/">Writing</a>
+      <a href="/reading/" aria-current="page">Reading</a>
+      <a href="/uses.html">Uses</a>
+      <a href="/bookmarks.html">Bookmarks</a>
+    </nav>
+    <button class="plate-toggle" id="theme-toggle" type="button" aria-label="Switch between day and night" title="Switch day / night" data-switch>
+      <span class="dn-day">Day</span><span class="dn-sep"> / </span><span class="dn-night">Night</span>
+    </button>
+  </header>
+
+  <main id="main" class="folio">
+    <div class="folio-head">
+      <h1>Reading</h1>
+    </div>
+
+    <section id="owner-auth-panel" class="owner-panel" hidden aria-label="Sign in to edit library">
+      <form id="auth-form" class="auth-form">
+        <label for="owner-key-input" class="auth-label">Owner key</label>
+        <input type="text" name="username" value="isaac" autocomplete="username" hidden>
+        <input
+          type="password"
+          id="owner-key-input"
+          name="password"
+          placeholder="Paste owner key to unlock editing"
+          autocomplete="current-password"
+          required
+        >
+        <button type="submit" class="btn-primary" id="auth-submit">Unlock</button>
+        <button type="button" id="auth-cancel" class="btn-ghost">Cancel</button>
+      </form>
+      <p class="auth-hint" id="auth-error" hidden></p>
+    </section>
+
+    <section id="owner-quick-add" class="owner-panel" hidden aria-label="Add media item">
+      <form id="quick-add-form" class="quick-add-form" novalidate>
+        <div class="quick-add-url-row">
+          <input
+            type="url"
+            id="qa-url"
+            placeholder="Paste URL (YouTube, essay, arXiv, Letterboxd…) to auto-fill"
+            autocomplete="off"
+          >
+          <button type="button" id="qa-unfurl-btn" class="btn-subtle">Fetch</button>
+        </div>
+        <div class="quick-add-row">
+          <input type="text" id="qa-title" placeholder="Title (required unless URL)" autocomplete="off">
+          <input type="text" id="qa-creator" placeholder="Author / Director / Channel" autocomplete="off">
+          <select id="qa-type" aria-label="Media type">
+            <option value="book">Book</option>
+            <option value="film">Film</option>
+            <option value="video">Video</option>
+            <option value="essay">Essay</option>
+            <option value="podcast">Podcast</option>
+            <option value="paper">Paper</option>
+            <option value="other">Other</option>
+          </select>
+          <select id="qa-status" aria-label="Shelf">
+            <option value="log">Log</option>
+            <option value="queue">Queue</option>
+            <option value="active">Currently</option>
+            <option value="favourite">Favourite</option>
+          </select>
+          <button type="submit" class="btn-primary" id="qa-submit">Add</button>
+          <button type="button" id="qa-more-btn" class="btn-subtle" aria-expanded="false">More</button>
+        </div>
+        <div id="qa-more" class="quick-add-more" hidden>
+          <div class="qa-cover-wrap">
+            <input type="url" id="qa-cover" placeholder="Cover image URL (blank = auto-find for books)" autocomplete="off">
+            <button type="button" id="qa-find-cover-btn" class="btn-ghost" title="Look up cover image">Find</button>
+          </div>
+          <div class="qa-date-wrap">
+            <input type="text" id="qa-finished" placeholder="Date (e.g. 2026-12-15, ~2019)" autocomplete="off">
+            <button type="button" id="qa-today-btn" class="btn-ghost" title="Insert today's date">Today</button>
+          </div>
+          <input type="text" id="qa-category" placeholder="Topic (e.g. Science > Physics)" autocomplete="off" list="category-suggestions">
+          <input type="number" id="qa-times" min="1" step="1" placeholder="Times (1)">
+          <select id="qa-priority" aria-label="Queue priority">
+            <option value="">Priority</option>
+            <option value="up-next">up-next</option>
+            <option value="queued">queued</option>
+            <option value="someday">someday</option>
+          </select>
+          <input type="text" id="qa-via" placeholder="Via (who recommended)" autocomplete="off">
+          <textarea id="qa-note" class="qa-note" rows="3" placeholder="Notes (Markdown supported: paragraphs, > quotes, - lists, ## headings)"></textarea>
+        </div>
+        <datalist id="category-suggestions"></datalist>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <nav class="tabs" role="tablist" aria-label="Shelves">
+        <button type="button" role="tab" id="tab-all" class="tab" data-shelf="all" aria-selected="true">All <span class="tab-n" data-count="all"></span></button>
+        <button type="button" role="tab" id="tab-favourite" class="tab" data-shelf="favourite" aria-selected="false">Favourites <span class="tab-n" data-count="favourite"></span></button>
+        <button type="button" role="tab" id="tab-queue" class="tab" data-shelf="queue" aria-selected="false">Queue <span class="tab-n" data-count="queue"></span></button>
+        <button type="button" role="tab" id="tab-log" class="tab" data-shelf="log" aria-selected="false">Log <span class="tab-n" data-count="log"></span></button>
+      </nav>
+      <div class="toolbar-right">
+        <select id="media-scope" class="select-inline media-scope" aria-label="Media type">
+          <option value="book">Books</option>
+          <option value="all">All media</option>
+        </select>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="filter…"
+          aria-label="Filter library"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <div class="layout-switch" role="group" aria-label="Layout view">
+          <button type="button" class="layout-btn" data-layout="shelf" aria-pressed="true" title="Bookshelf view (v)">Shelf</button>
+          <span class="layout-sep" aria-hidden="true">/</span>
+          <button type="button" class="layout-btn" data-layout="table" aria-pressed="false" title="Raw database table (v)">Table</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="filter-bar" class="filter-bar" hidden>
+      <span id="view-controls" class="view-controls"></span>
+    </div>
+
+    <div id="active-filters" class="active-filters" hidden></div>
+
+    <div id="view-root" class="view-root" tabindex="-1" aria-live="polite"></div>
+
+    <section id="breakdown-section" class="breakdown" hidden aria-label="Library breakdown"></section>
+
+    <footer class="colophon">
+      <span id="summary-line"></span>
+      <span class="colophon-links">
+        <button type="button" id="toggle-breakdown" class="text-btn" aria-expanded="false">Breakdown</button>
+        · <a id="export-json-link" href="https://isaac-library.imorrisperrott.workers.dev/api/export?format=json">JSON</a>
+        · <a id="export-csv-link" href="https://isaac-library.imorrisperrott.workers.dev/api/export?format=csv">CSV</a>
+        · <a href="#top">↑ top</a>
+      </span>
+    </footer>
+  </main>
+
+  <!-- Item Detail & Notes Folio Modal -->
+  <div id="detail-backdrop" class="detail-backdrop" hidden>
+    <div id="detail-sheet" class="detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title" tabindex="-1">
+      <div id="detail-content"></div>
+    </div>
+  </div>
+
+  <div id="owner-sync-bar" class="owner-sync-bar" hidden role="region" aria-label="Library editor status">
+    <div class="owner-sync-inner">
+      <span id="owner-status" class="owner-status">Connected · Cloudflare D1</span>
+      <div class="owner-sync-actions">
+        <a class="btn-subtle" href="https://isaac-library.imorrisperrott.workers.dev/api/export?format=json" download="library.json">JSON</a>
+        <a class="btn-subtle" href="https://isaac-library.imorrisperrott.workers.dev/api/export?format=csv" download="library.csv">CSV</a>
+        <a class="btn-subtle" href="https://isaac-library.imorrisperrott.workers.dev/api/export?format=md" download="library.md">Markdown</a>
+        <button type="button" id="btn-sign-out" class="btn-ghost">Sign out</button>
+        <button type="button" id="btn-exit-edit" class="btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
 </body>
 </html>

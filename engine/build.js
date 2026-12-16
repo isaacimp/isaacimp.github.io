@@ -238,7 +238,7 @@ add('/site.html', templates.everything({
   tags
 }));
 add('/tags/', templates.tags(tags));
-if (fs.existsSync(path.join(root, 'library', 'index.html'))) listed.push('/library/');
+if (fs.existsSync(path.join(root, 'reading', 'index.html'))) listed.push('/reading/');
 add('/404.html', templates.notFound());
 output.set('feed.xml', templates.feed(writing));
 output.set('sitemap.xml', sitemap());

@@ -159,7 +159,14 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 }
 .brand svg { width: 21px; height: 15px; display: block; flex-shrink: 0; }
 .brand path { stroke: currentColor; }
-.brand:hover { color: var(--accent); }
+a.brand:hover { color: var(--accent); }
+.top-sep { opacity: 0.45; }
+.top-link {
+  color: var(--fg);
+  text-decoration: underline var(--highlight) 1.5px;
+  text-underline-offset: 0.25em;
+}
+.top-link:hover { color: var(--accent); text-decoration-color: var(--accent); }
 
 /* ==========================================
    HOME — CELESTIAL FOLIO (OCHRE + STARRY DOME)

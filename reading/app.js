@@ -435,24 +435,62 @@
      Header, Tabs, Facets, Controls
      ------------------------------------------------------------------------ */
   function renderHeader() {
-    const sub = $('folio-sub');
-    if (state.loading) { sub.hidden = false; sub.textContent = 'Loading…'; return; }
-    if (state.error) { sub.hidden = false; sub.textContent = state.error; return; }
+    // Clean title-only header (Currently Reading now renders in its own showcase above the shelf)
+  }
 
-    const active = state.items.filter((i) => i.status === 'active');
-    if (active.length) {
-      sub.hidden = false;
-      const parts = active.map((item) => {
-        const label = item.creator
-          ? `<strong>${esc(item.title)}</strong> — ${esc(item.creator)}`
-          : `<strong>${esc(item.title)}</strong>`;
-        return `<button type="button" class="folio-sub-btn" data-open-id="${esc(item.id)}">${label}</button>`;
-      });
-      sub.innerHTML = `Currently: ${parts.join('<span class="sub-sep">·</span>')}`;
-    } else {
-      sub.hidden = true;
-      sub.textContent = '';
+  function plainExcerpt(md) {
+    if (!md) return '';
+    return md
+      .replace(/^#+\s+/gm, '')
+      .replace(/^>\s?/gm, '')
+      .replace(/[*_`]/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function renderCurrentlyReading(activeList) {
+    const heading = state.type === 'book' ? 'Currently Reading' : 'Currently';
+    if (!activeList.length) {
+      if (state.editMode && state.ownerAuthed) {
+        return `<section class="currently-block is-empty" aria-label="${heading}">
+          <div class="currently-head"><h2>${heading}</h2></div>
+          <p class="empty-state" style="padding:0">None yet — add a book with shelf “Currently” or open any book and click “Reading now”.</p>
+        </section>`;
+      }
+      return '';
     }
+    const showType = state.type === 'all' && new Set(activeList.map((i) => i.type)).size > 1;
+    const singleCls = activeList.length === 1 ? ' is-single' : '';
+
+    return `<section class="currently-block" aria-label="${heading}">
+      <div class="currently-head">
+        <h2>${heading}</h2>
+        ${activeList.length > 1 ? `<span>${activeList.length}</span>` : ''}
+      </div>
+      <ul class="currently-grid${singleCls}">
+        ${activeList.map((item) => {
+          const meta = [];
+          if (showType) meta.push(TYPE_LABELS[item.type].toLowerCase());
+          if (item.category) meta.push(esc(item.category));
+          if (item.via) meta.push(`via ${esc(item.via)}`);
+          if (item.note) meta.push('<span class="has-notes-tag">notes</span>');
+          const excerpt = plainExcerpt(item.note);
+
+          return `<li>
+            <button type="button" class="currently-btn" data-open-id="${esc(item.id)}">
+              <div class="currently-cover">${renderCoverPlate(item, { eager: true })}</div>
+              <div class="currently-info">
+                <div class="currently-title">${esc(item.title)}</div>
+                ${item.creator ? `<div class="currently-creator">${esc(item.creator)}</div>` : ''}
+                ${meta.length ? `<div class="currently-meta">${meta.join(' · ')}</div>` : ''}
+                ${excerpt ? `<p class="currently-excerpt">${esc(excerpt)}</p>` : ''}
+              </div>
+            </button>
+          </li>`;
+        }).join('')}
+      </ul>
+    </section>`;
   }
 
   function renderTabsAndFacets() {
@@ -722,6 +760,7 @@
 
     const ownerBar = isOwner ? `<div class="detail-owner-bar">
       ${item.status === 'queue' || item.status === 'active' ? `<button type="button" class="btn-subtle" data-detail-act="finish">Finish</button>` : ''}
+      ${item.status !== 'active' ? `<button type="button" class="btn-subtle" data-detail-act="active">Reading now</button>` : ''}
       ${item.status === 'log' || item.status === 'favourite' ? `<button type="button" class="btn-subtle" data-detail-act="reread">+1×</button>` : ''}
       <button type="button" class="btn-subtle" data-detail-act="fav">${item.status === 'favourite' ? 'Remove Favourite' : 'Favourite'}</button>
       <button type="button" class="btn-subtle" data-detail-act="toggle-cover">${state.editingCover ? 'Close cover picker' : 'Change cover'}</button>
@@ -1007,12 +1046,18 @@
 
     const root = $('view-root');
     if (state.loading) {
-      root.innerHTML = `<p class="empty-state">Loading library…</p>`;
+      root.innerHTML = `<p class="empty-state">Loading…</p>`;
     } else if (state.error) {
       root.innerHTML = `<p class="empty-state">${esc(state.error)}</p>`;
     } else {
       const list = filteredItems();
-      root.innerHTML = state.layout === 'table' ? renderTableView(list) : renderShelfView(list);
+      const activeList = state.shelf === 'all' ? list.filter((i) => i.status === 'active') : [];
+      const mainList = activeList.length ? list.filter((i) => i.status !== 'active') : list;
+      const topHtml = renderCurrentlyReading(activeList);
+      const bodyHtml = mainList.length
+        ? (state.layout === 'table' ? renderTableView(mainList) : renderShelfView(mainList))
+        : (activeList.length ? '' : `<p class="empty-state">No matching entries.</p>`);
+      root.innerHTML = topHtml + bodyHtml;
       attachCoverFallbackHandlers(root);
     }
 
@@ -1315,8 +1360,15 @@
           method: 'PATCH',
           body: JSON.stringify({ status: 'log', finished: item.finished || todayIso(), priority: '' }),
         });
-        await loadItems();
+        await loadItems(true);
         toast(`Logged “${item.title}”`);
+      } else if (act === 'active') {
+        await apiFetch(`/api/items/${item.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'active', priority: '' }),
+        });
+        await loadItems(true);
+        toast(`Moved “${item.title}” to Currently Reading`);
       } else if (act === 'reread') {
         const nextTimes = (item.times || 1) + 1;
         const today = todayIso();

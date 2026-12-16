@@ -5,7 +5,7 @@
 - `content/now.md` is your single `Now` log — just add a new `## YYYY-MM-DD` heading at the top in Obsidian and write underneath it
 - `content/bookmarks.md` and `content/uses.md` are standalone markdown pages
 - `content/writing/` and `content/projects/` hold one markdown file per item
-- `library/` is the standalone multi-media catalogue served at `/library/` (backed by Cloudflare Workers + D1 SQLite; `reading/` redirects to `/library/`)
+- `reading/` is the standalone reading & media catalogue served at `/reading/` (backed by Cloudflare Workers + D1 SQLite; `library/` redirects to `/reading/`)
 - `worker/` holds the Cloudflare Worker API (`worker/index.js`) and D1 SQLite schema (`worker/schema.sql`) deployed at `https://isaac-library.imorrisperrott.workers.dev`
 - `content/site.json` holds your name, URL, location, email, David Deutsch maxim, nav links, and social links
 - `content/img/` holds the Day/Night Cenotaph plates (`cenotaph-day.webp`, `cenotaph-night.webp`, plus `cenotaph-day.jpg` for Open Graph) and referenced photos; `content/pdfs/` holds PDFs
