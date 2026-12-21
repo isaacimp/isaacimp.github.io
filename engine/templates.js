@@ -44,7 +44,8 @@ function toggleTheme(){const r=document.documentElement,d=isDark(),flip=()=>{r.c
 applyTheme();document.documentElement.classList.add('js');
 addEventListener('DOMContentLoaded',syncPlates);addEventListener('pageshow',applyTheme);document.addEventListener('prerenderingchange',applyTheme);
 document.addEventListener('click',e=>{if(e.target.closest('.plate-toggle,.plate-caption,[data-dome-toggle]'))toggleTheme()});
-document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key==='d'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!a?.isContentEditable&&!/INPUT|TEXTAREA|SELECT/.test(a?.tagName||''))toggleTheme()});`;
+document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key==='d'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!a?.isContentEditable&&!/INPUT|TEXTAREA|SELECT/.test(a?.tagName||''))toggleTheme()});
+addEventListener('DOMContentLoaded',()=>{const st=document.querySelector('.cenotaph-stage'),pw=document.querySelector('.plate-wrap');if(!st||!pw)return;let t=0;const cancel=()=>{if(t){clearTimeout(t);t=0}};const open=()=>{cancel();st.classList.add('orbit-open')};const close=()=>{if(!t)t=setTimeout(()=>{t=0;st.classList.remove('orbit-open')},220)};pw.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')open()});document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!st.classList.contains('orbit-open'))return;const r=st.getBoundingClientRect(),p=48;const inside=e.clientX>=r.left-p&&e.clientX<=r.right+p&&e.clientY>=r.top-p&&e.clientY<=r.bottom+p;if(inside)cancel();else close()},{passive:true});document.addEventListener('pointerleave',close);st.addEventListener('focusin',open);st.addEventListener('focusout',e=>{if(!st.contains(e.relatedTarget))close()})});`;
 
   const tipScript = `let openTerm=null;
 function hideTip(){if(openTerm)openTerm.classList.remove('show');openTerm=null}
@@ -126,6 +127,13 @@ ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${foote
 </header>
 
 <div class="cenotaph-stage">
+<svg class="orbit-diagram" viewBox="0 0 732 340" fill="none" aria-hidden="true">
+<ellipse class="orbit-path" cx="366" cy="196" rx="266" ry="152"/>
+<ellipse class="orbit-path-inner" cx="366" cy="196" rx="210" ry="118"/>
+</svg>
+<nav class="orbit-nav" aria-label="Site navigation">
+${site.nav.slice(0, 6).map((item, idx) => `<a class="orbit-planet p-${idx}${idx < 3 ? ' is-west' : ' is-east'}" href="${item.path}"><span class="p-dot" aria-hidden="true"></span><span class="p-label">${esc(item.label)}</span></a>`).join('\n')}
+</nav>
 <div class="plate-wrap" data-dome-toggle title="Switch between day and night">
 <img class="plate-light" src="/img/cenotaph-day.webp" width="1120" height="626" decoding="sync" fetchpriority="high" alt="Architectural cross-section of the Cenotaph for Newton, daylight">
 <img class="plate-dark" src="/img/cenotaph-night.webp" width="1120" height="626" decoding="sync" aria-hidden="true" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
