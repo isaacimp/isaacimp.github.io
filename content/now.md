@@ -5,7 +5,7 @@ description: What I am doing at the moment — newest entry at the top.
 
 An archive of my now entries — inspired by [Derek Sivers](https://sive.rs) and [nownownow.com](https://nownownow.com/about).
 
-## 2026-12-23
+## 2026-12-21
 
 I am making massive progress on my health with the aid of Gemini Neon. This model is the first one to really blow me away and legitimatly change my life in many ways. It has helped me understand my own health and issues more then anything else and it just works really well. I feel very good.
 
