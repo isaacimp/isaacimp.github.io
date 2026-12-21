@@ -1433,12 +1433,6 @@
   function bindEvents() {
     $('theme-toggle')?.addEventListener('click', toggleTheme);
 
-    // Header "Currently:" item click
-    $('folio-sub')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-open-id]');
-      if (btn) openDetail(btn.dataset.openId);
-    });
-
     // Shelf tabs
     document.querySelectorAll('.tab').forEach((btn) => {
       btn.addEventListener('click', () => setShelf(btn.dataset.shelf));

@@ -1,0 +1,77 @@
+<a class="skip" href="#main">Skip to content</a>
+<div class="folio">
+  <header class="folio-top">
+    <span class="brand">{{lemniscate}}<span>{{host}}{{location}}</span><span class="top-sep" aria-hidden="true">·</span><a class="top-link" href="/reading/">Reading</a></span>
+  </header>
+
+  <div class="cenotaph-stage">
+    <svg class="orbit-diagram" viewBox="0 0 732 340" fill="none" aria-hidden="true">
+      <ellipse class="orbit-path" cx="366" cy="196" rx="266" ry="152"/>
+      <ellipse class="orbit-path-inner" cx="366" cy="196" rx="210" ry="118"/>
+    </svg>
+    <nav class="orbit-nav" aria-label="Site navigation">
+      {{orbitNav}}
+    </nav>
+    <div class="plate-wrap" data-dome-toggle title="Switch between day and night">
+      <img class="plate-light" src="/img/cenotaph-day.webp" width="1120" height="626" decoding="sync" fetchpriority="high" alt="Architectural cross-section of the Cenotaph for Newton, daylight">
+      <img class="plate-dark" src="/img/cenotaph-night.webp" width="1120" height="626" decoding="sync" aria-hidden="true" alt="Architectural cross-section of the Cenotaph for Newton, starry night">
+      <img class="dome-preview dome-preview-night" src="/img/cenotaph-night.webp" width="1120" height="626" decoding="sync" aria-hidden="true" alt="">
+      <img class="dome-preview dome-preview-day" src="/img/cenotaph-day.webp" width="1120" height="626" decoding="sync" aria-hidden="true" alt="">
+      <div class="dome-stars" aria-hidden="true">{{domeStars}}</div>
+    </div>
+    <div class="caption-row">
+      <button class="plate-caption" type="button" aria-label="Switch between day and night" title="Switch day / night" data-switch><span class="dn-day">Day</span><span class="dn-sep"> / </span><span class="dn-night">Night</span></button>
+    </div>
+  </div>
+
+  <div class="folio-head">
+    <h1>{{title}}</h1>
+    <div class="folio-bio">{{bio}}</div>
+  </div>
+
+  <main id="main">
+    <section class="block">
+      <div class="sec-head">
+        <h2>Now{{nowDate}}</h2>
+        <a href="/now/">Archive →</a>
+      </div>
+      <div class="now-snippet">{{now}}</div>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
+        <h2>Built</h2>
+        <a href="/projects/">Details →</a>
+      </div>
+      <ul class="built-list">
+        {{projects}}
+      </ul>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
+        <h2>Writing</h2>
+        <a href="/writing/">All ({{writingCount}})</a>
+      </div>
+      <ul class="w-list">
+        {{writing}}
+      </ul>
+    </section>
+
+    <section class="block">
+      <div class="sec-head"><h2>Elsewhere</h2></div>
+      <div class="elsewhere">
+        <a href="/uses.html">Uses</a>
+        <a href="/bookmarks.html">Bookmarks</a>
+        <a href="/archive/">Archive</a>
+        {{links}}
+        <a href="mailto:{{email}}">{{email}}</a>
+        <a href="/feed.xml">Feed</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <span>{{maxim}}</span>
+  </footer>
+</div>

@@ -167,20 +167,6 @@ header.bar [aria-current] {
   letter-spacing: -0.015em;
 }
 
-.folio-sub {
-  margin: 0.4rem 0 0;
-  font: 400 0.95rem/1.55 var(--read);
-  color: var(--muted);
-}
-
-.folio-sub strong { font-weight: 500; color: var(--fg); }
-.folio-sub .sub-sep { margin: 0 0.45rem; opacity: 0.45; }
-.folio-sub-btn {
-  background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer;
-  text-decoration: underline var(--highlight) 1.5px; text-underline-offset: 0.2em;
-}
-.folio-sub-btn:hover { color: var(--accent); text-decoration-color: var(--accent); }
-
 /* Toolbar */
 .toolbar {
   display: flex;
@@ -305,38 +291,6 @@ header.bar [aria-current] {
   text-underline-offset: 0.28em;
 }
 .layout-sep { opacity: 0.4; }
-
-/* Media Type Facet Strip */
-.type-bar {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.85rem;
-  padding-right: 0.75rem;
-  border-right: 1px solid var(--line);
-  font: 400 0.74rem/1.3 var(--ui);
-}
-
-.type-chip {
-  appearance: none;
-  background: none;
-  border: 0;
-  padding: 0.1rem 0;
-  font: inherit;
-  color: var(--muted);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.25rem;
-}
-.type-chip:hover { color: var(--accent); }
-.type-chip[aria-pressed="true"] {
-  color: var(--fg);
-  font-weight: 600;
-  text-decoration: underline var(--highlight) 2px;
-  text-underline-offset: 0.25em;
-}
-.type-chip .n { font-size: 0.7rem; opacity: 0.65; font-variant-numeric: tabular-nums; }
 
 .active-filters {
   display: flex;
@@ -757,28 +711,6 @@ header.bar [aria-current] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/* Quiet Corner Flags on Covers */
-.cover-marks {
-  position: absolute;
-  top: 0.45rem;
-  right: 0.45rem;
-  display: flex;
-  gap: 0.25rem;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.cover-mark {
-  padding: 0.14rem 0.34rem;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  font: 500 0.64rem/1.1 var(--ui);
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
-}
-.cover-mark.is-fav { color: var(--highlight); border-color: var(--highlight); }
-.cover-mark.is-active { color: var(--accent); border-color: var(--accent); }
 
 /* Caption below each Cover */
 .card-caption {
@@ -1475,7 +1407,6 @@ header.bar [aria-current] {
   .folio { padding: 1.75rem 1.1rem 4rem; }
   .toolbar-right { width: 100%; justify-content: space-between; }
   .search-input { flex: 1 1 7rem; width: auto; }
-  .type-bar { border-right: 0; padding-right: 0; }
 
   .shelf-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1514,7 +1445,7 @@ header.bar [aria-current] {
 }
 
 @media print {
-  .skip, header.bar, .toolbar, .type-bar, .active-filters, .owner-panel, .owner-sync-bar, .detail-backdrop, .toast, .colophon { display: none !important; }
+  .skip, header.bar, .toolbar, .filter-bar, .active-filters, .owner-panel, .owner-sync-bar, .detail-backdrop, .toast, .colophon { display: none !important; }
   :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
     --bg: #ffffff; --fg: #000000; --muted: #444444; --accent: #000000; --line: #cccccc;
     color-scheme: light;

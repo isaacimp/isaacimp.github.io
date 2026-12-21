@@ -2,10 +2,10 @@
   "name": "personal-website",
   "version": "1.0.0",
   "private": true,
-  "description": "isaacmp.xyz: markdown in content/ built into dist/ by engine/build.js",
+  "description": "isaacmp.xyz: markdown in content/ + html in layout/ built into dist/ by build.js",
   "scripts": {
-    "build": "node engine/build.js",
-    "dev": "node engine/serve.js"
+    "build": "node build.js",
+    "dev": "node build.js --dev"
   },
   "author": "",
   "license": "ISC",

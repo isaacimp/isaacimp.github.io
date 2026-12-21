@@ -24,7 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --omit=dev
-      - run: node engine/build.js
+      - run: node build.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -1,0 +1,512 @@
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { Marked } = require('marked');
+
+const root = __dirname;
+const contentDir = path.join(root, 'content');
+const layoutDir = path.join(root, 'layout');
+const readingDir = path.join(root, 'reading');
+const distDir = path.join(root, 'dist');
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WORDS_PER_MINUTE = 230;
+const LEMNISCATE = `<svg viewBox="0 0 130 100" fill="none" aria-hidden="true"><path d="M 101,50 C 101,64 80,64 65,50 C 50,36 29,36 29,50 C 29,64 50,64 65,50 C 80,36 101,36 101,50 Z" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const DOME_STARS = [
+  ['28%', '22%', '0s', '7s'], ['62%', '18%', '2.1s', '9s'], ['45%', '31%', '4.2s', '11s'], ['72%', '38%', '1.3s', '8s'],
+  ['22%', '46%', '3.5s', '10s'], ['53%', '14%', '5.4s', '7.5s'], ['36%', '55%', '0.8s', '9.5s'], ['66%', '56%', '2.9s', '8.5s']
+].map(([l, t, d, dur]) => `<span class="star" style="left:${l};top:${t};animation-delay:${d};animation-duration:${dur}"></span>`).join('');
+
+/* ---------- Helpers ---------- */
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const stripTags = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const slugify = text => text.toLowerCase().replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const host = url => new URL(url).host;
+const fill = (tpl, vars) => tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in vars ? vars[k] : ''));
+const byDate = (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug);
+const byOrder = (a, b) => a.order - b.order || byDate(a, b);
+
+const formatDate = iso => { const [y, m, d] = iso.split('-'); return d ? `${MONTHS[m - 1]} ${Number(d)}, ${y}` : `${MONTHS[m - 1]} ${y}`; };
+const formatShortDate = iso => { const [, m, d] = iso.split('-'); return d ? `${MONTHS[m - 1]} ${Number(d)}` : MONTHS[m - 1]; };
+const formatMonth = iso => { const [y, m] = iso.split('-'); return `${MONTHS[m - 1]} ${y}`; };
+const isoTimestamp = iso => `${iso.split('-').length === 2 ? `${iso}-01` : iso}T00:00:00Z`;
+
+const readingMinutes = html => {
+  const words = stripTags(html.replace(/<span class="tip"[^>]*>[\s\S]*?<\/span>/g, '')).split(' ').filter(Boolean).length;
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
+};
+
+function isValidDate(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), m[3] ? Number(m[3]) : 1];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  return check.getUTCFullYear() === y && check.getUTCMonth() === mo - 1 && check.getUTCDate() === d;
+}
+
+function imageDimensions(file) {
+  if (!fs.existsSync(file)) return null;
+  const buf = fs.readFileSync(file);
+  if (buf.length < 24) return null;
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  if (buf.toString('ascii', 0, 3) === 'GIF') return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    const chunk = buf.toString('ascii', 12, 16);
+    if (chunk === 'VP8 ' && buf.length >= 30 && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+    if (chunk === 'VP8L' && buf.length >= 25 && buf[20] === 0x2f) { const bits = buf.readUInt32LE(21); return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 }; }
+    if (chunk === 'VP8X' && buf.length >= 30) return { width: buf.readUIntLE(24, 3) + 1, height: buf.readUIntLE(27, 3) + 1 };
+  }
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length && buf[i] === 0xff) {
+      while (i < buf.length && buf[i] === 0xff) i += 1;
+      const marker = buf[i++];
+      if (marker === 0xd9 || marker === 0xda) break;
+      if ((marker >= 0xd0 && marker <= 0xd8) || marker === 0x01) continue;
+      if (i + 2 > buf.length) break;
+      const len = buf.readUInt16BE(i);
+      if ((marker >= 0xc0 && marker <= 0xc3) || (marker >= 0xc5 && marker <= 0xc7) || (marker >= 0xc9 && marker <= 0xcb) || (marker >= 0xcd && marker <= 0xcf)) {
+        return i + 7 <= buf.length ? { width: buf.readUInt16BE(i + 5), height: buf.readUInt16BE(i + 3) } : null;
+      }
+      i += len;
+    }
+  }
+  return null;
+}
+
+function minifyCss(source) {
+  const strings = [];
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/g, m => { strings.push(m); return `__STR_${strings.length - 1}__`; })
+    .replace(/\s+/g, ' ').replace(/\s*([{};,])\s*/g, '$1').replace(/;}/g, '}').trim()
+    .replace(/__STR_(\d+)__/g, (_, i) => strings[Number(i)]);
+}
+
+function addHeadingIds(html) {
+  const headings = [];
+  const used = new Set();
+  const result = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_, inner) => {
+    const text = stripTags(inner);
+    let id = slugify(text) || 'section';
+    while (used.has(id)) id += '-';
+    used.add(id);
+    headings.push({ id, text });
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { html: result, headings };
+}
+
+function parseFile(source) {
+  const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) return { data: {}, body: source };
+  const unquote = s => (/^".*"$/.test(s) ? (() => { try { return JSON.parse(s); } catch { return s.slice(1, -1); } })() : s.replace(/^'(.*)'$/, '$1'));
+  const parseVal = s => (s === 'true' ? true : s === 'false' ? false : s.startsWith('[') ? s.slice(1, -1).split(',').map(x => unquote(x.trim())).filter(Boolean) : unquote(s));
+  const data = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const colon = line.indexOf(':');
+    if (colon > 0) data[line.slice(0, colon).trim()] = parseVal(line.slice(colon + 1).trim());
+  }
+  return { data, body: match[2] };
+}
+
+function parseNowLog(body) {
+  const introLines = [], entries = [];
+  let current = null;
+  for (const line of body.split(/\r?\n/)) {
+    const match = line.match(/^##\s+(\d{4}-\d{2}(?:-\d{2})?)\s*$/);
+    if (match) {
+      if (current) entries.push({ date: current.date, slug: current.date, body: current.lines.join('\n').trim() });
+      current = { date: match[1], lines: [] };
+    } else if (current) current.lines.push(line);
+    else introLines.push(line);
+  }
+  if (current) entries.push({ date: current.date, slug: current.date, body: current.lines.join('\n').trim() });
+  return { intro: introLines.join('\n').trim(), entries };
+}
+
+const readFile = file => (fs.existsSync(file) ? parseFile(fs.readFileSync(file, 'utf8')) : { data: {}, body: '' });
+const readLayout = name => fs.readFileSync(path.join(layoutDir, name), 'utf8');
+const writeFile = (file, content) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content); };
+
+function readFolder(dir, exclude = []) {
+  if (!fs.existsSync(dir)) return [];
+  const skip = new Set(['index.md', ...exclude]);
+  return fs.readdirSync(dir)
+    .filter(name => name.endsWith('.md') && !name.startsWith('_') && !skip.has(name))
+    .sort()
+    .map(name => ({ slug: name.replace(/\.md$/, ''), file: path.join(dir, name), ...readFile(path.join(dir, name)) }));
+}
+
+/* ---------- Site Build ---------- */
+function build() {
+  const site = JSON.parse(fs.readFileSync(path.join(contentDir, 'site.json'), 'utf8'));
+  const css = minifyCss(readLayout('style.css'));
+  const homeTpl = readLayout('home.html');
+  const archiveTpl = readLayout('archive.html');
+  const subpageTpl = readLayout('subpage.html');
+
+  let termCount = 0;
+  const md = new Marked({
+    gfm: true,
+    renderer: {
+      image({ href, title, text }) {
+        const dims = href && href.startsWith('/img/') ? imageDimensions(path.join(contentDir, href.slice(1))) : null;
+        return `<img ${[`src="${esc(href)}"`, `alt="${esc(text || '')}"`, title ? `title="${esc(title)}"` : '', dims ? `width="${dims.width}" height="${dims.height}"` : '', 'loading="lazy"', 'decoding="async"'].filter(Boolean).join(' ')}>`;
+      },
+      listitem(item) {
+        if (!item.task) return false;
+        const inlineTokens = [], blockTokens = [];
+        for (const token of item.tokens) {
+          if (token.type === 'checkbox') continue;
+          (token.type === 'list' ? blockTokens : inlineTokens).push(token);
+        }
+        const label = this.parser.parse(inlineTokens, false).trim();
+        const nested = blockTokens.length ? `\n${this.parser.parse(blockTokens, false)}` : '';
+        return `<li class="task"><label><input${item.checked ? ' checked' : ''} disabled type="checkbox"> ${label}</label>${nested}</li>\n`;
+      }
+    },
+    extensions: [{
+      name: 'term',
+      level: 'inline',
+      start: src => src.indexOf('[['),
+      tokenizer(src) {
+        const m = src.match(/^\[\[([^|\]]+)\|([^\]]+)\]\]/);
+        return m ? { type: 'term', raw: m[0], word: m[1].trim(), explanation: m[2].trim() } : undefined;
+      },
+      renderer(token) {
+        const id = `term-${++termCount}`;
+        return `<span class="term" tabindex="0" aria-describedby="${id}">${esc(token.word)}<span class="tip" id="${id}" role="tooltip">${esc(token.explanation)}</span></span>`;
+      }
+    }]
+  });
+  const render = markdown => md.parse(markdown);
+
+  const themeScript = `function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function syncPlates(){const d=isDark(),l=document.querySelector('.plate-light'),n=document.querySelector('.plate-dark');if(l&&n){l.setAttribute('aria-hidden',String(d));n.setAttribute('aria-hidden',String(!d))}}
+function applyTheme(){let t=null;try{t=localStorage.getItem('theme')}catch{}if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;syncPlates()}
+function toggleTheme(){const r=document.documentElement,d=isDark(),flip=()=>{r.classList.add('switching');r.dataset.theme=d?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch{}syncPlates()};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const vt=document.startViewTransition(flip);vt.finished.finally(()=>r.classList.remove('switching'))}else{flip();requestAnimationFrame(()=>r.classList.remove('switching'))}}
+applyTheme();document.documentElement.classList.add('js');
+addEventListener('DOMContentLoaded',syncPlates);addEventListener('pageshow',applyTheme);document.addEventListener('prerenderingchange',applyTheme);
+document.addEventListener('click',e=>{if(e.target.closest('.plate-toggle,.plate-caption,[data-dome-toggle]'))toggleTheme()});
+document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key==='d'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!a?.isContentEditable&&!/INPUT|TEXTAREA|SELECT/.test(a?.tagName||''))toggleTheme()});
+addEventListener('DOMContentLoaded',()=>{const st=document.querySelector('.cenotaph-stage'),pw=document.querySelector('.plate-wrap');if(!st||!pw)return;let t=0;const cancel=()=>{if(t){clearTimeout(t);t=0}};const open=()=>{cancel();st.classList.add('orbit-open')};const close=()=>{if(!t)t=setTimeout(()=>{t=0;st.classList.remove('orbit-open')},220)};pw.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')open()});document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!st.classList.contains('orbit-open'))return;const r=st.getBoundingClientRect(),p=48;const inside=e.clientX>=r.left-p&&e.clientX<=r.right+p&&e.clientY>=r.top-p&&e.clientY<=r.bottom+p;if(inside)cancel();else close()},{passive:true});document.addEventListener('pointerleave',close);st.addEventListener('focusin',open);st.addEventListener('focusout',e=>{if(!st.contains(e.relatedTarget))close()})});`;
+
+  const tipScript = `let openTerm=null;
+function hideTip(){if(openTerm)openTerm.classList.remove('show');openTerm=null}
+function showTip(term){if(term===openTerm)return;hideTip();term.classList.add('show');openTerm=term;const tip=term.querySelector('.tip'),word=term.getClientRects()[0];if(!tip||!word)return;const gap=8,left=Math.min(Math.max(gap,word.left+word.width/2-tip.offsetWidth/2),innerWidth-tip.offsetWidth-gap),above=word.top-tip.offsetHeight-gap;tip.style.left=left+'px';tip.style.top=(above>=gap?above:word.bottom+gap)+'px'}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('pointerout',e=>{const t=e.target.closest('.term');if(t&&e.pointerType!=='touch'&&!t.contains(e.relatedTarget)&&document.activeElement!==t)hideTip()});
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('.term');if(t&&e.pointerType==='touch'){e.preventDefault();if(t===openTerm)hideTip();else showTip(t);return}if(openTerm&&!openTerm.contains(e.target))hideTip()});
+document.addEventListener('focusin',e=>{const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('focusout',e=>{if(e.target.closest('.term'))hideTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+addEventListener('scroll',hideTip,{passive:true});addEventListener('resize',hideTip);`;
+
+  const specRules = JSON.stringify({
+    prerender: [{
+      where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/downloads/*' } }, { not: { href_matches: '/pdfs/*' } }, { not: { href_matches: '/feed.xml' } }, { not: { selector_matches: '[download]' } }] },
+      eagerness: 'moderate'
+    }]
+  });
+
+  const shell = ({ title, description, path: urlPath, robots, here, landing, ogType = 'website', canonical = true, body }) => {
+    const hasTerms = body.includes('class="term"');
+    const ogBlock = canonical ? `<link rel="canonical" href="${site.url}${urlPath}">
+<meta property="og:site_name" content="${esc(site.author)}">
+<meta property="og:type" content="${ogType}">
+<meta property="og:title" content="${esc(title)}">
+${description ? `<meta property="og:description" content="${esc(description)}">\n` : ''}<meta property="og:url" content="${site.url}${urlPath}">
+<meta property="og:image" content="${site.url}/img/cenotaph-day.jpg">
+<meta property="og:image:width" content="1120">
+<meta property="og:image:height" content="625">
+<meta name="twitter:card" content="summary_large_image">
+` : '';
+    const inner = landing ? body : fill(subpageTpl, {
+      lemniscate: LEMNISCATE,
+      siteName: esc(site.name),
+      nav: site.nav.map(item => `<a href="${item.path}"${item.path === here ? ' aria-current="page"' : ''}>${esc(item.label)}</a>`).join('\n    '),
+      body,
+      email: esc(site.email)
+    });
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${robots ? `<meta name="robots" content="${esc(robots)}">\n` : ''}${ogBlock}<meta name="color-scheme" content="light dark">
+<script>
+${themeScript}${hasTerms ? `\n${tipScript}` : ''}
+</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/atom+xml" title="${esc(site.name)}" href="/feed.xml">
+<style>${css}</style>
+<script type="speculationrules">${specRules}</script>
+</head>
+<body id="top"${landing ? ' class="is-home"' : ''}>
+${inner}
+</body>
+</html>
+`;
+  };
+
+  const collections = [
+    { dir: 'writing', title: 'Writing', index: '/writing/', url: slug => `/writing/${slug}.html`, showDate: true, sort: byDate },
+    { dir: 'projects', title: 'Projects', index: '/projects/', url: slug => `/projects/${slug}.html`, sort: byOrder }
+  ];
+
+  const errors = [], output = new Map(), listed = [];
+  const add = (urlPath, html, robots, unlisted) => {
+    const file = urlPath.endsWith('/') ? `${urlPath.slice(1)}index.html` : urlPath.slice(1);
+    if (output.has(file)) throw new Error(`two pages write ${file}`);
+    output.set(file, html);
+    if (!robots && !unlisted && urlPath !== '/404.html') listed.push(urlPath);
+  };
+
+  const loadCollection = col => {
+    const introHtml = render(readFile(path.join(contentDir, col.dir, 'index.md')).body).trim();
+    const docs = [];
+    for (const src of readFolder(path.join(contentDir, col.dir))) {
+      try {
+        const date = src.data.date || '';
+        if (!src.data.title) throw new Error('missing title');
+        if ((col.showDate || date) && !isValidDate(date)) throw new Error(`invalid date "${date}"`);
+        const { html, headings } = addHeadingIds(render(src.body));
+        docs.push({
+          slug: src.slug, title: src.data.title, date, description: src.data.description,
+          tags: src.data.tags || [], robots: src.data.robots, unlisted: Boolean(src.data.unlisted),
+          archived: Boolean(src.data.archived), url: src.data.url, download: src.data.download,
+          order: src.data.order === undefined ? 999 : Number(src.data.order),
+          path: col.url(src.slug), minutes: readingMinutes(html), headings, html
+        });
+      } catch (err) { errors.push(`${path.relative(root, src.file)}: ${err.message}`); }
+    }
+    docs.sort(col.sort);
+    return { col, introHtml, introText: stripTags(introHtml) || undefined, docs };
+  };
+
+  const row = (doc, col) => {
+    const when = col.showDate ? `<time datetime="${doc.date}">${formatMonth(doc.date)}</time>` : '';
+    const side = col.showDate ? `<span class="size">${doc.minutes} min</span>` : doc.url ? `<a class="out" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))}</a>` : doc.download ? `<span class="size">macOS app</span>` : '';
+    return `<li>${when}<a class="title" href="${doc.path}">${esc(doc.title)}</a>${side}${doc.description ? `<p>${esc(doc.description)}</p>` : ''}</li>`;
+  };
+  const intro = html => (html ? `<div class="intro">\n${html}</div>\n` : '');
+  const tagLinks = tags => tags.map(t => `<a href="/tags/#${slugify(t)}">${esc(t)}</a>`).join(', ');
+  const branch = (label, p, children = [], style = '') => {
+    const name = p ? `<a href="${esc(p)}">${esc(label)}</a>` : esc(label);
+    return children.length
+      ? `<li>${name} <span class="count">${children.length}</span>\n<ul${style ? ` class="${style}"` : ''}>\n${children.map(([l, cp]) => `<li><a href="${esc(cp)}">${esc(l)}</a></li>`).join('\n')}\n</ul></li>`
+      : `<li>${name}</li>`;
+  };
+
+  const homeSrc = readFile(path.join(contentDir, 'index.md'));
+  const pages = readFolder(contentDir, ['now.md']).reduce((acc, src) => {
+    if (!src.data.title) { errors.push(`${path.relative(root, src.file)}: missing title`); return acc; }
+    acc.push({ title: src.data.title, description: src.data.description, robots: src.data.robots, unlisted: Boolean(src.data.unlisted), archived: Boolean(src.data.archived), path: `/${src.slug}.html`, html: addHeadingIds(render(src.body)).html });
+    return acc;
+  }, []);
+
+  const loaded = collections.map(loadCollection);
+  const writingData = loaded.find(x => x.col.dir === 'writing');
+  const projectsData = loaded.find(x => x.col.dir === 'projects');
+
+  const nowParsed = readFile(path.join(contentDir, 'now.md'));
+  const nowLog = parseNowLog(nowParsed.body);
+  const nowDocs = nowLog.entries.filter(e => {
+    if (isValidDate(e.date)) return true;
+    errors.push(`content/now.md: invalid date heading "${e.date}"`);
+    return false;
+  }).map(e => ({ slug: e.slug, date: e.date, html: render(e.body) })).sort(byDate);
+  const nowIntroHtml = nowLog.intro ? render(nowLog.intro).trim() : '';
+
+  const writing = writingData.docs.filter(d => !d.unlisted && !d.archived);
+  const projects = projectsData.docs.filter(d => !d.unlisted && !d.archived);
+  const archivedWriting = writingData.docs.filter(d => !d.unlisted && d.archived);
+  const archivedProjects = projectsData.docs.filter(d => !d.unlisted && d.archived);
+  const activePages = pages.filter(p => !p.unlisted && !p.archived);
+  const archivedPages = pages.filter(p => !p.unlisted && p.archived);
+
+  const tagMap = new Map();
+  for (const doc of writing) for (const tag of doc.tags) tagMap.set(tag, [...(tagMap.get(tag) || []), doc]);
+  const tags = [...tagMap.keys()].sort().map(tag => ({ tag, docs: tagMap.get(tag).sort(byDate) }));
+
+  // Homepage (from layout/home.html)
+  const latestNow = nowDocs[0];
+  add('/', shell({
+    title: site.author,
+    description: homeSrc.data.description,
+    path: '/',
+    landing: true,
+    body: fill(homeTpl, {
+      lemniscate: LEMNISCATE,
+      host: esc(host(site.url)),
+      location: site.location ? ` · ${esc(site.location)}` : '',
+      orbitNav: site.nav.slice(0, 6).map((item, i) => `<a class="orbit-planet p-${i}${i < 3 ? ' is-west' : ' is-east'}" href="${item.path}"><span class="p-dot" aria-hidden="true"></span><span class="p-label">${esc(item.label)}</span></a>`).join('\n      '),
+      domeStars: DOME_STARS,
+      title: esc(homeSrc.data.title || site.author),
+      bio: render(homeSrc.body),
+      nowDate: latestNow ? ` · ${formatShortDate(latestNow.date)}` : '',
+      now: latestNow ? latestNow.html : '',
+      projects: projects.map(doc => {
+        const href = doc.download ? doc.path : (doc.url || doc.path);
+        const ext = !doc.download && doc.url ? ' target="_blank" rel="noopener"' : '';
+        const dl = doc.download ? ` <a class="dl-tag" href="${esc(doc.download)}" download>(.dmg)</a>` : '';
+        const desc = doc.description ? `<span class="desc">— ${esc(doc.description.replace(/\.$/, ''))}</span>` : '';
+        return `<li><a href="${esc(href)}"${ext}>${esc(doc.title)}</a>${dl} ${desc}</li>`;
+      }).join('\n        '),
+      writingCount: writing.length,
+      writing: writing.map(doc => `<li><a href="${doc.path}">${esc(doc.title)}</a><span class="date">${formatMonth(doc.date)}</span></li>`).join('\n        '),
+      links: site.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('\n        '),
+      email: esc(site.email),
+      maxim: esc(site.maxim || 'Problems are inevitable. Problems are soluble.')
+    })
+  }));
+
+  // Standalone pages
+  for (const p of pages) {
+    add(p.path, shell({
+      title: `${p.title} — ${site.name}`, description: p.description, path: p.path, robots: p.robots,
+      here: p.archived ? '/archive/' : p.path,
+      body: `<h1>${esc(p.title)}</h1>\n${p.archived ? '<p class="meta"><a href="/archive/">Archived</a></p>\n' : ''}<div class="prose">\n${p.html}</div>`
+    }), p.robots, p.unlisted);
+  }
+
+  // Projects & Writing collections
+  for (const { col, introHtml, introText, docs } of loaded) {
+    const visible = docs.filter(d => !d.unlisted && !d.archived);
+    const archived = docs.filter(d => !d.unlisted && d.archived);
+    add(col.index, shell({
+      title: `${col.title} — ${site.name}`, description: introText, path: col.index, here: col.index,
+      body: `<h1>${esc(col.title)} <span class="count">${visible.length}</span></h1>\n${intro(introHtml)}<ul class="rows${col.showDate ? ' dated' : ''}">\n${visible.map(d => row(d, col)).join('\n')}\n</ul>${archived.length ? `\n<p class="archive-note"><a href="/archive/">${archived.length} archived →</a></p>` : ''}`
+    }));
+
+    docs.forEach(doc => {
+      const group = doc.archived ? archived : visible;
+      const idx = group.indexOf(doc);
+      const before = idx > 0 ? group[idx - 1] : null;
+      const after = idx >= 0 && idx < group.length - 1 ? group[idx + 1] : null;
+      const [first, second] = col.showDate ? ['Newer', 'Older'] : ['Previous', 'Next'];
+      const pLink = (d, label, rel) => (d ? `<a href="${d.path}" rel="${rel}"><span>${label}</span>${esc(d.title)}</a>` : '<span></span>');
+      const metaParts = col.showDate
+        ? [doc.archived && '<a href="/archive/">Archived</a>', `<time datetime="${doc.date}">${formatDate(doc.date)}</time>`, `${doc.minutes} min read`, doc.tags.length && tagLinks(doc.tags)]
+        : [doc.archived && '<a href="/archive/">Archived</a>', doc.url && `<a class="out" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))}</a>`, doc.download && `<a href="${esc(doc.download)}" download>macOS (.dmg)</a>`, doc.description && esc(doc.description)];
+      const toc = doc.headings.length < 3 ? '' : `<nav class="toc" aria-label="Contents">\n<p>Contents</p>\n<ol>\n${doc.headings.map(h => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join('\n')}\n</ol>\n</nav>\n`;
+      add(doc.path, shell({
+        title: `${doc.title} — ${site.name}`, description: doc.description, path: doc.path, robots: doc.robots,
+        here: doc.archived ? '/archive/' : col.index, ogType: col.showDate ? 'article' : 'website',
+        body: `<article>\n<h1>${esc(doc.title)}</h1>\n<p class="meta">${metaParts.filter(Boolean).join(' · ')}</p>\n${toc}<div class="prose">\n${doc.html}</div>\n</article>\n<nav class="pager" aria-label="More ${col.title.toLowerCase()}">\n${pLink(before, first, 'prev')}\n${doc.archived ? '<a href="/archive/">Archive</a>' : `<a href="${col.index}">All ${col.title.toLowerCase()}</a>`}\n${pLink(after, second, 'next')}\n</nav>`
+      }), doc.robots, doc.unlisted);
+    });
+  }
+
+  // Archive (from layout/archive.html)
+  const archiveSections = [];
+  if (archivedProjects.length) archiveSections.push(`<section>\n<h2>Projects <span class="count">${archivedProjects.length}</span></h2>\n<ul class="rows">\n${archivedProjects.map(d => row(d, projectsData.col)).join('\n')}\n</ul>\n</section>`);
+  if (archivedWriting.length) archiveSections.push(`<section>\n<h2>Writing <span class="count">${archivedWriting.length}</span></h2>\n<ul class="rows dated">\n${archivedWriting.map(d => row(d, writingData.col)).join('\n')}\n</ul>\n</section>`);
+  if (archivedPages.length) archiveSections.push(`<section>\n<h2>Pages <span class="count">${archivedPages.length}</span></h2>\n<ul class="rows">\n${archivedPages.map(d => `<li><a class="title" href="${d.path}">${esc(d.title)}</a>${d.description ? `<p>${esc(d.description)}</p>` : ''}</li>`).join('\n')}\n</ul>\n</section>`);
+  add('/archive/', shell({
+    title: `Archive — ${site.name}`, description: `Older projects, writing, and experiments from ${site.name}.`,
+    path: '/archive/', here: '/archive/',
+    body: fill(archiveTpl, {
+      count: archivedProjects.length + archivedWriting.length + archivedPages.length,
+      sections: archiveSections.length ? archiveSections.join('\n') : '<p class="meta">Nothing archived yet.</p>'
+    })
+  }));
+
+  // Now, Index, Tags, 404, Redirect, Feed, Sitemap, CNAME, robots.txt
+  add('/now/', shell({
+    title: `${nowParsed.data.title || 'Now'} — ${site.name}`, description: nowParsed.data.description || stripTags(nowIntroHtml) || undefined,
+    path: '/now/', here: '/now/',
+    body: `<h1>${esc(nowParsed.data.title || 'Now')}</h1>\n${intro(nowIntroHtml)}${nowDocs.map(e => `<section class="entry" id="${e.slug}">\n<h2><a href="#${e.slug}">${formatDate(e.date)}</a></h2>\n<div class="prose">\n${e.html}</div>\n</section>`).join('\n')}`
+  }));
+
+  add('/site.html', shell({
+    title: `Index — ${site.name}`, description: `Index page for ${site.name}.`, path: '/site.html', here: '/site.html',
+    body: `<h1>Index</h1>\n<ul class="tree">\n${branch('Home', '/')}\n${branch('Now', '/now/', nowDocs.map(d => [formatDate(d.date), `/now/#${d.slug}`]), 'inline')}\n${branch('Projects', '/projects/', projects.map(d => [d.title, d.path]))}\n${branch('Writing', '/writing/', writing.map(d => [d.title, d.path]))}\n${branch('Reading', '/reading/')}\n${branch('Archive', '/archive/', [...archivedProjects, ...archivedWriting, ...archivedPages].map(d => [d.title, d.path]))}\n${activePages.map(d => branch(d.title, d.path)).join('\n')}\n${branch('Tags', '/tags/', tags.map(g => [g.tag, `/tags/#${slugify(g.tag)}`]), 'inline')}\n${branch('Feed', '/feed.xml')}\n${branch('Elsewhere', '', [...site.links.map(l => [l.label, l.url]), ['Email', `mailto:${site.email}`]])}\n</ul>`
+  }));
+
+  add('/tags/', shell({
+    title: `Tags — ${site.name}`, description: `Everything on ${site.name} by tag.`, path: '/tags/', here: '/writing/',
+    body: `<h1>Tags</h1>\n${tags.map(g => `<section class="tag" id="${slugify(g.tag)}">\n<h2>${esc(g.tag)} <span class="count">${g.docs.length}</span></h2>\n<ul class="rows dated">\n${g.docs.map(d => `<li><time datetime="${d.date}">${formatMonth(d.date)}</time><a class="title" href="${d.path}">${esc(d.title)}</a><span class="size">${d.minutes} min</span></li>`).join('\n')}\n</ul>\n</section>`).join('\n')}`
+  }));
+
+  if (fs.existsSync(path.join(readingDir, 'index.html'))) listed.push('/reading/');
+  add('/404.html', shell({
+    title: `Not found — ${site.name}`, path: '/404.html', robots: 'noindex', canonical: false, here: '',
+    body: `<h1>Not found</h1>\n<p>Nothing lives at this address. Return <a href="/">home</a> or view the <a href="/site.html">index</a>.</p>`
+  }));
+
+  // Legacy /library/ → /reading/ redirect
+  output.set('library/index.html', `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Redirecting to Reading — ${esc(site.name)}</title>\n<meta http-equiv="refresh" content="0;url=/reading/">\n<link rel="canonical" href="${site.url}/reading/">\n<script>location.replace('/reading/' + location.search + location.hash);</script>\n</head>\n<body><p>Moved to <a href="/reading/">/reading/</a>.</p></body>\n</html>\n`);
+
+  const abs = html => html.replace(/\b(src|href)="\/(?!\/)/g, `$1="${site.url}/`);
+  output.set('feed.xml', `<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom" xml:base="${site.url}/">\n<title>${esc(site.author)}</title>\n<link href="${site.url}/"/>\n<link rel="self" href="${site.url}/feed.xml"/>\n<id>${site.url}/</id>\n<updated>${writing.length ? isoTimestamp(writing[0].date) : new Date().toISOString()}</updated>\n<author><name>${esc(site.author)}</name></author>\n${writing.map(d => `<entry>\n<title>${esc(d.title)}</title>\n<link href="${site.url}${d.path}"/>\n<id>${site.url}${d.path}</id>\n<updated>${isoTimestamp(d.date)}</updated>\n${d.description ? `<summary>${esc(d.description)}</summary>\n` : ''}<content type="html">${esc(abs(d.html.replace(/<span class="tip"[^>]*>([\s\S]*?)<\/span>/g, ' ($1)')))}</content>\n</entry>`).join('\n')}\n</feed>\n`);
+  output.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${listed.map(u => `  <url><loc>${site.url}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+  output.set('CNAME', `${host(site.url)}\n`);
+  output.set('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${site.url}/sitemap.xml\n`);
+
+  if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+
+  fs.rmSync(distDir, { recursive: true, force: true });
+  for (const [file, content] of output) writeFile(path.join(distDir, file), content);
+
+  // Copy static assets
+  const copies = [
+    [path.join(layoutDir, 'favicon.svg'), path.join(distDir, 'favicon.svg')],
+    [path.join(contentDir, 'img'), path.join(distDir, 'img')],
+    [path.join(contentDir, 'pdfs'), path.join(distDir, 'pdfs')],
+    [path.join(contentDir, 'downloads'), path.join(distDir, 'downloads')],
+  ];
+  for (const [from, to] of copies) if (fs.existsSync(from)) fs.cpSync(from, to, { recursive: true });
+  for (const name of ['index.html', 'style.css', 'app.js']) {
+    const src = path.join(readingDir, name);
+    if (fs.existsSync(src)) writeFile(path.join(distDir, 'reading', name), fs.readFileSync(src));
+  }
+
+  console.log(`${output.size} files written to dist/`);
+}
+
+/* ---------- Dev Server (node build.js --dev) ---------- */
+function serve() {
+  const port = Number(process.env.PORT) || 8000;
+  const types = {
+    '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
+    '.xml': 'application/xml', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain', '.md': 'text/markdown; charset=utf-8',
+    '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp',
+    '.dmg': 'application/x-apple-diskimage'
+  };
+  const rebuild = () => spawnSync(process.execPath, [__filename], { stdio: 'inherit' });
+  rebuild();
+
+  let timer;
+  for (const dir of ['content', 'layout', 'reading']) {
+    if (!fs.existsSync(path.join(root, dir))) continue;
+    fs.watch(path.join(root, dir), { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(rebuild, 200); });
+  }
+
+  http.createServer((req, res) => {
+    const [rawPath, query] = req.url.split('?');
+    let urlPath;
+    try { urlPath = decodeURIComponent(rawPath); } catch { res.writeHead(400); return res.end('Bad Request'); }
+    const resolved = path.resolve(distDir, '.' + urlPath);
+    const inside = resolved === distDir || resolved.startsWith(distDir + path.sep);
+    if (inside && !urlPath.endsWith('/') && fs.existsSync(resolved) && fs.statSync(resolved).isDirectory() && fs.existsSync(path.join(resolved, 'index.html'))) {
+      res.writeHead(301, { Location: `${rawPath}/${query ? `?${query}` : ''}` });
+      return res.end();
+    }
+    const file = urlPath.endsWith('/') ? path.join(resolved, 'index.html') : resolved;
+    if (!inside || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      const notFound = path.join(distDir, '404.html');
+      res.writeHead(404, { 'Content-Type': types['.html'] });
+      return res.end(fs.existsSync(notFound) ? fs.readFileSync(notFound) : 'Not found');
+    }
+    res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    fs.createReadStream(file).pipe(res);
+  }).listen(port, () => console.log(`http://localhost:${port}`));
+}
+
+if (process.argv.includes('--dev')) serve();
+else build();
