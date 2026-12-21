@@ -103,6 +103,7 @@ function toDoc({ slug, data, body }, collection) {
     tags: data.tags || [],
     robots: data.robots,
     unlisted: Boolean(data.unlisted),
+    archived: Boolean(data.archived),
     url: data.url,
     download: data.download,
     order: data.order === undefined ? 999 : Number(data.order),
@@ -166,6 +167,7 @@ function loadPages() {
       description: data.description,
       robots: data.robots,
       unlisted: Boolean(data.unlisted),
+      archived: Boolean(data.archived),
       path: `/${slug}.html`,
       html
     });
@@ -203,8 +205,12 @@ const loaded = collections.map(load);
 const nowData = loadNow();
 const writingData = loaded.find(({ collection }) => collection.dir === 'writing');
 const projectsData = loaded.find(({ collection }) => collection.dir === 'projects');
-const writing = writingData ? writingData.docs.filter(doc => !doc.unlisted) : [];
-const projects = projectsData ? projectsData.docs.filter(doc => !doc.unlisted) : [];
+const writing = writingData ? writingData.docs.filter(doc => !doc.unlisted && !doc.archived) : [];
+const projects = projectsData ? projectsData.docs.filter(doc => !doc.unlisted && !doc.archived) : [];
+const archivedWriting = writingData ? writingData.docs.filter(doc => !doc.unlisted && doc.archived) : [];
+const archivedProjects = projectsData ? projectsData.docs.filter(doc => !doc.unlisted && doc.archived) : [];
+const activePages = pages.filter(p => !p.unlisted && !p.archived);
+const archivedPages = pages.filter(p => !p.unlisted && p.archived);
 const tags = tagGroups(writing);
 
 add('/', templates.home({
@@ -219,21 +225,32 @@ add('/', templates.home({
 for (const page of pages) add(page.path, templates.page(page), page.robots, page.unlisted);
 
 for (const { collection, introHtml, introText, docs } of loaded) {
-  const visible = docs.filter(doc => !doc.unlisted);
-  add(collection.index, templates.list(collection, introHtml, introText, visible));
+  const visible = docs.filter(doc => !doc.unlisted && !doc.archived);
+  const archived = docs.filter(doc => !doc.unlisted && doc.archived);
+  add(collection.index, templates.list(collection, introHtml, introText, visible, archived.length));
   docs.forEach(doc => {
-    const idx = visible.indexOf(doc);
-    const before = idx > 0 ? visible[idx - 1] : null;
-    const after = idx >= 0 && idx < visible.length - 1 ? visible[idx + 1] : null;
+    const group = doc.archived ? archived : visible;
+    const idx = group.indexOf(doc);
+    const before = idx > 0 ? group[idx - 1] : null;
+    const after = idx >= 0 && idx < group.length - 1 ? group[idx + 1] : null;
     add(doc.path, templates.item(doc, collection, before, after), doc.robots, doc.unlisted);
   });
 }
 
+add('/archive/', templates.archive({
+  projects: archivedProjects,
+  writing: archivedWriting,
+  pages: archivedPages,
+  projectCollection: projectsData.collection,
+  writingCollection: writingData.collection
+}));
+
 add(nowData.collection.index, templates.now(nowData.collection, nowData.introHtml, nowData.introText, nowData.docs));
 add('/site.html', templates.everything({
-  pages: pages.filter(p => !p.unlisted),
+  pages: activePages,
   projects,
   writing,
+  archived: [...archivedProjects, ...archivedWriting, ...archivedPages],
   nowDocs: nowData.docs,
   tags
 }));

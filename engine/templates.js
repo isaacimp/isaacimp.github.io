@@ -177,6 +177,7 @@ ${writing.map(doc => `<li><a href="${doc.path}">${esc(doc.title)}</a><span class
 <div class="elsewhere">
 <a href="/uses.html">Uses</a>
 <a href="/bookmarks.html">Bookmarks</a>
+<a href="/archive/">Archive</a>
 ${site.links.map(link => `<a href="${esc(link.url)}" target="_blank" rel="noopener">${esc(link.label)}</a>`).join('\n')}
 <a href="mailto:${esc(site.email)}">${esc(site.email)}</a>
 <a href="/feed.xml">Feed</a>
@@ -195,9 +196,9 @@ ${site.links.map(link => `<a href="${esc(link.url)}" target="_blank" rel="noopen
     description: doc.description,
     path: doc.path,
     robots: doc.robots,
-    here: doc.path,
+    here: doc.archived ? '/archive/' : doc.path,
     body: `<h1>${esc(doc.title)}</h1>
-<div class="prose">
+${doc.archived ? '<p class="meta"><a href="/archive/">Archived</a></p>\n' : ''}<div class="prose">
 ${doc.html}</div>`
   });
 
@@ -213,7 +214,7 @@ ${doc.html}</div>`
     return `<li>${when}<a class="title" href="${doc.path}">${esc(doc.title)}</a>${side}${about}</li>`;
   };
 
-  const list = (collection, introHtml, introText, docs) => shell({
+  const list = (collection, introHtml, introText, docs, archivedCount = 0) => shell({
     title: `${collection.title} — ${site.name}`,
     description: introText,
     path: collection.index,
@@ -221,7 +222,7 @@ ${doc.html}</div>`
     body: `<h1>${esc(collection.title)} <span class="count">${docs.length}</span></h1>
 ${intro(introHtml)}<ul class="rows${collection.showDate ? ' dated' : ''}">
 ${docs.map(doc => row(doc, collection)).join('\n')}
-</ul>`
+</ul>${archivedCount ? `\n<p class="archive-note"><a href="/archive/">${archivedCount} archived →</a></p>` : ''}`
   });
 
   const contents = headings => (headings.length < 3 ? '' : `<nav class="toc" aria-label="Contents">
@@ -234,17 +235,20 @@ ${headings.map(heading => `<li><a href="#${heading.id}">${esc(heading.text)}</a>
 
   const meta = (doc, collection) => {
     const parts = collection.showDate
-      ? [`<time datetime="${doc.date}">${formatDate(doc.date)}</time>`, `${doc.minutes} min read`, doc.tags.length && tagLinks(doc.tags)]
-      : [doc.url && `<a class="out" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))}</a>`, doc.download && `<a href="${esc(doc.download)}" download>macOS (.dmg)</a>`, doc.description && esc(doc.description)];
+      ? [doc.archived && '<a href="/archive/">Archived</a>', `<time datetime="${doc.date}">${formatDate(doc.date)}</time>`, `${doc.minutes} min read`, doc.tags.length && tagLinks(doc.tags)]
+      : [doc.archived && '<a href="/archive/">Archived</a>', doc.url && `<a class="out" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))}</a>`, doc.download && `<a href="${esc(doc.download)}" download>macOS (.dmg)</a>`, doc.description && esc(doc.description)];
     return parts.filter(Boolean).join(' · ');
   };
 
-  const pager = (collection, before, after) => {
+  const pager = (collection, before, after, isArchived = false) => {
     const [first, second] = collection.showDate ? ['Newer', 'Older'] : ['Previous', 'Next'];
     const link = (doc, label, rel) => (doc ? `<a href="${doc.path}" rel="${rel}"><span>${label}</span>${esc(doc.title)}</a>` : '<span></span>');
+    const center = isArchived
+      ? '<a href="/archive/">Archive</a>'
+      : `<a href="${collection.index}">All ${collection.title.toLowerCase()}</a>`;
     return `<nav class="pager" aria-label="More ${collection.title.toLowerCase()}">
 ${link(before, first, 'prev')}
-<a href="${collection.index}">All ${collection.title.toLowerCase()}</a>
+${center}
 ${link(after, second, 'next')}
 </nav>`;
   };
@@ -254,7 +258,7 @@ ${link(after, second, 'next')}
     description: doc.description,
     path: doc.path,
     robots: doc.robots,
-    here: collection.index,
+    here: doc.archived ? '/archive/' : collection.index,
     ogType: collection.showDate ? 'article' : 'website',
     body: `<article>
 <h1>${esc(doc.title)}</h1>
@@ -262,8 +266,48 @@ ${link(after, second, 'next')}
 ${contents(doc.headings)}<div class="prose">
 ${doc.html}</div>
 </article>
-${pager(collection, before, after)}`
+${pager(collection, before, after, doc.archived)}`
   });
+
+  const archive = ({ projects, writing, pages, projectCollection, writingCollection }) => {
+    const total = projects.length + writing.length + pages.length;
+    const sections = [];
+    if (projects.length) {
+      sections.push(`<section>
+<h2>Projects <span class="count">${projects.length}</span></h2>
+<ul class="rows">
+${projects.map(doc => row(doc, projectCollection)).join('\n')}
+</ul>
+</section>`);
+    }
+    if (writing.length) {
+      sections.push(`<section>
+<h2>Writing <span class="count">${writing.length}</span></h2>
+<ul class="rows dated">
+${writing.map(doc => row(doc, writingCollection)).join('\n')}
+</ul>
+</section>`);
+    }
+    if (pages.length) {
+      sections.push(`<section>
+<h2>Pages <span class="count">${pages.length}</span></h2>
+<ul class="rows">
+${pages.map(doc => `<li><a class="title" href="${doc.path}">${esc(doc.title)}</a>${doc.description ? `<p>${esc(doc.description)}</p>` : ''}</li>`).join('\n')}
+</ul>
+</section>`);
+    }
+    return shell({
+      title: `Archive — ${site.name}`,
+      description: `Older projects, writing, and experiments from ${site.name}.`,
+      path: '/archive/',
+      here: '/archive/',
+      body: `<h1>Archive <span class="count">${total}</span></h1>
+<div class="intro">
+<p>Older projects, writing, and experiments kept online for reference.</p>
+</div>
+${sections.length ? sections.join('\n') : '<p class="meta">Nothing archived yet.</p>'}`
+    });
+  };
 
   const now = (collection, introHtml, introText, entries) => shell({
     title: `${collection.title} — ${site.name}`,
@@ -287,7 +331,7 @@ ${children.map(([childLabel, childPath]) => `<li><a href="${esc(childPath)}">${e
 </ul></li>`;
   };
 
-  const everything = ({ pages, projects, writing, nowDocs, tags }) => shell({
+  const everything = ({ pages, projects, writing, archived = [], nowDocs, tags }) => shell({
     title: `Index — ${site.name}`,
     description: `Index page for ${site.name}.`,
     path: '/site.html',
@@ -299,6 +343,7 @@ ${branch('Now', '/now/', nowDocs.map(doc => [formatDate(doc.date), `/now/#${doc.
 ${branch('Projects', '/projects/', projects.map(doc => [doc.title, doc.path]))}
 ${branch('Writing', '/writing/', writing.map(doc => [doc.title, doc.path]))}
 ${branch('Reading', '/reading/')}
+${branch('Archive', '/archive/', archived.map(doc => [doc.title, doc.path]))}
 ${pages.map(doc => branch(doc.title, doc.path)).join('\n')}
 ${branch('Tags', '/tags/', tags.map(group => [group.tag, `/tags/#${slugify(group.tag)}`]), 'inline')}
 ${branch('Feed', '/feed.xml')}
@@ -350,5 +395,5 @@ ${doc.description ? `<summary>${esc(doc.description)}</summary>\n` : ''}<content
 </feed>
 `;
 
-  return { home, page, list, item, now, everything, tags, notFound, feed };
+  return { home, page, list, item, archive, now, everything, tags, notFound, feed };
 };

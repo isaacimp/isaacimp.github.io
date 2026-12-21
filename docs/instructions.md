@@ -14,6 +14,7 @@
 
 ## How it works
 - Front matter: `title`, `date`, `description`, `tags: [a, b]`
+- Add `archived: true` to any project, writing piece, or page to move it off the homepage and main lists into `/archive/` while keeping its URL live
 - Add `unlisted: true` (and `robots: "noindex, follow"`) to keep an early draft out of the homepage, `/writing/`, `/tags/`, `feed.xml`, and `sitemap.xml` while still keeping its URL alive
 - Projects also use `url`, `download`, and `order`
 - `[[word|explanation]]` in any markdown file renders an inline tooltip (hover, tap, or keyboard focus) and degrades cleanly to parentheticals in `feed.xml`

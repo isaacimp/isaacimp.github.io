@@ -4,6 +4,7 @@ date: 2026-10-14
 description: Smooth and private Wi-Fi file sharing.
 url: https://transferfil.es
 order: 1
+archived: true
 ---
 ![Screenshot of transferfil.es](/img/projects/transfer-1.webp)
 
