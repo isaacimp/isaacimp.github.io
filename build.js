@@ -370,6 +370,7 @@ ${inner}
       writingCount: writing.length,
       writing: writing.map(doc => `<li><a href="${doc.path}">${esc(doc.title)}</a><span class="date">${formatMonth(doc.date)}</span></li>`).join('\n        '),
       links: site.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('\n        '),
+      footerLinks: site.links.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener"><span>${esc(l.label)}</span><span class="foot-arr" aria-hidden="true">↗</span></a></li>`).join('\n          '),
       email: esc(site.email),
       maxim: esc(site.maxim || 'Problems are inevitable. Problems are soluble.')
     })

@@ -1,7 +1,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <div class="folio">
   <header class="folio-top">
-    <span class="brand">{{lemniscate}}<span>{{host}}{{location}}</span><span class="top-sep" aria-hidden="true">·</span><a class="top-link" href="/reading/">Reading</a></span>
+    <span class="brand">{{lemniscate}}<span>{{host}}{{location}}</span></span>
   </header>
 
   <div class="cenotaph-stage">
@@ -27,6 +27,12 @@
   <div class="folio-head">
     <h1>{{title}}</h1>
     <div class="folio-bio">{{bio}}</div>
+    <nav class="mobile-nav" aria-label="Site navigation">
+      <a href="/now/">Now</a>
+      <a href="/projects/">Projects</a>
+      <a href="/writing/">Writing</a>
+      <a href="/reading/">Reading</a>
+    </nav>
   </div>
 
   <main id="main">
@@ -57,21 +63,35 @@
         {{writing}}
       </ul>
     </section>
-
-    <section class="block">
-      <div class="sec-head"><h2>Elsewhere</h2></div>
-      <div class="elsewhere">
-        <a href="/uses.html">Uses</a>
-        <a href="/bookmarks.html">Bookmarks</a>
-        <a href="/archive/">Archive</a>
-        {{links}}
-        <a href="mailto:{{email}}">{{email}}</a>
-        <a href="/feed.xml">Feed</a>
-      </div>
-    </section>
   </main>
 
-  <footer class="colophon">
-    <span>{{maxim}}</span>
+  <footer class="folio-foot" aria-label="Site directory">
+    <div class="foot-cols">
+      <div class="foot-col foot-col-site">
+        <span class="foot-label">Site</span>
+        <ul class="foot-list foot-list-2col">
+          <li><a href="/now/"><span class="foot-num">01</span><span>Now</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+          <li><a href="/uses.html"><span class="foot-num">05</span><span>Uses</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+          <li><a href="/projects/"><span class="foot-num">02</span><span>Projects</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+          <li><a href="/bookmarks.html"><span class="foot-num">06</span><span>Bookmarks</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+          <li><a href="/writing/"><span class="foot-num">03</span><span>Writing</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+          <li><a href="/archive/"><span class="foot-num">07</span><span>Archive</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+          <li><a href="/reading/"><span class="foot-num">04</span><span>Reading</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+          <li><a href="/site.html"><span class="foot-num">08</span><span>Index</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <span class="foot-label">Elsewhere</span>
+        <ul class="foot-list foot-list-ext">
+          {{footerLinks}}
+          <li><a href="mailto:{{email}}"><span>{{email}}</span></a></li>
+          <li><a href="/feed.xml"><span>Atom Feed</span><span class="foot-arr" aria-hidden="true">→</span></a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span class="foot-maxim">{{lemniscate}}<em>{{maxim}}</em></span>
+      <a class="foot-top" href="#top">↑ Top</a>
+    </div>
   </footer>
 </div>
