@@ -142,8 +142,7 @@ ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${foote
 </div>
 
 <main id="main">
-<div class="two-col">
-<section>
+<section class="block">
 <div class="sec-head">
 <h2>Now${latestNow ? ` · ${formatShortDate(latestNow.date)}` : ''}</h2>
 <a href="/now/">Archive →</a>
@@ -151,7 +150,7 @@ ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${foote
 <div class="now-snippet">${latestNow ? latestNow.html : ''}</div>
 </section>
 
-<section>
+<section class="block">
 <div class="sec-head">
 <h2>Built</h2>
 <a href="/projects/">Details →</a>
@@ -160,7 +159,6 @@ ${landing ? body : `${header(here)}\n<main id="main">\n${body}\n</main>\n${foote
 ${projects.map(builtRow).join('\n')}
 </ul>
 </section>
-</div>
 
 <section class="block">
 <div class="sec-head">
