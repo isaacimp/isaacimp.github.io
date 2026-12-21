@@ -101,15 +101,25 @@ function addHeadingIds(html) {
 
 function parseFile(source) {
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-  if (!match) return { data: {}, body: source };
-  const unquote = s => (/^".*"$/.test(s) ? (() => { try { return JSON.parse(s); } catch { return s.slice(1, -1); } })() : s.replace(/^'(.*)'$/, '$1'));
-  const parseVal = s => (s === 'true' ? true : s === 'false' ? false : s.startsWith('[') ? s.slice(1, -1).split(',').map(x => unquote(x.trim())).filter(Boolean) : unquote(s));
   const data = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const colon = line.indexOf(':');
-    if (colon > 0) data[line.slice(0, colon).trim()] = parseVal(line.slice(colon + 1).trim());
+  let body = source;
+  if (match) {
+    const unquote = s => (/^".*"$/.test(s) ? (() => { try { return JSON.parse(s); } catch { return s.slice(1, -1); } })() : s.replace(/^'(.*)'$/, '$1'));
+    const parseVal = s => (s === 'true' ? true : s === 'false' ? false : s.startsWith('[') ? s.slice(1, -1).split(',').map(x => unquote(x.trim())).filter(Boolean) : unquote(s));
+    for (const line of match[1].split(/\r?\n/)) {
+      const colon = line.indexOf(':');
+      if (colon > 0) data[line.slice(0, colon).trim()] = parseVal(line.slice(colon + 1).trim());
+    }
+    body = match[2];
   }
-  return { data, body: match[2] };
+  if (!data.title) {
+    const h1 = body.match(/^\s*#\s+(.+?)\r?\n([\s\S]*)$/);
+    if (h1) {
+      data.title = h1[1].trim();
+      body = h1[2].replace(/^\r?\n/, '');
+    }
+  }
+  return { data, body };
 }
 
 function parseNowLog(body) {

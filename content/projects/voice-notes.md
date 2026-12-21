@@ -1,6 +1,11 @@
-# Voice note taker
+---
+title: Voice note taker
+date: 2026-12-22
+description: Pocket voice recorder synced nightly to local Whisper transcription and searchable life log.
+order: 1
+---
 
-I have a super cheap voice recorder which I purchased on amazon for $30 [(amazon link).] (https://www.amazon.com.au/dp/B0FR21KCCG) The audio quality is good enough for basic note taking and transcription. 
+I have a super cheap voice recorder which I purchased on amazon for $30 [(amazon link)](https://www.amazon.com.au/dp/B0FR21KCCG). The audio quality is good enough for basic note taking and transcription. 
 
 My work flow is:
 - Speak into the voice recorder throughout the day with details of my day, tasks, thoughts, ideas, health issues... Anything that I want to take note of.
