@@ -209,7 +209,7 @@ ${doc.html}</div>`
     const side = collection.showDate
       ? `<span class="size">${doc.minutes} min</span>`
       : doc.url ? `<a class="out" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))}</a>`
-      : doc.download ? `<span class="size">macOS app</span>` : '';
+        : doc.download ? `<span class="size">macOS app</span>` : '';
     const about = doc.description ? `<p>${esc(doc.description)}</p>` : '';
     return `<li>${when}<a class="title" href="${doc.path}">${esc(doc.title)}</a>${side}${about}</li>`;
   };
@@ -298,12 +298,12 @@ ${pages.map(doc => `<li><a class="title" href="${doc.path}">${esc(doc.title)}</a
     }
     return shell({
       title: `Archive — ${site.name}`,
-      description: `Older projects, writing, and experiments from ${site.name}.`,
+      description: `Older stuff from ${site.name}.`,
       path: '/archive/',
       here: '/archive/',
       body: `<h1>Archive <span class="count">${total}</span></h1>
 <div class="intro">
-<p>Older projects, writing, and experiments kept online for reference.</p>
+<p>Older stuff.</p>
 </div>
 ${sections.length ? sections.join('\n') : '<p class="meta">Nothing archived yet.</p>'}`
     });
