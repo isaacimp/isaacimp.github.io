@@ -5,6 +5,15 @@ description: What I am doing at the moment — newest entry at the top.
 
 An archive of my now entries — inspired by [Derek Sivers](https://sive.rs) and [nownownow.com](https://nownownow.com/about).
 
+## 2026-12-23
+
+I am making massive progress on my health with the aid of Gemini Neon. This model is the first one to really blow me away and legitimatly change my life in many ways. It has helped me understand my own health and issues more then anything else and it just works really well. I feel very good.
+
+I have also started taking many voice notes throughout the day which get transcribed and then organised into a note-taking/ archive sort of system that I have set up. For now it's basically just a note taker without much use but I can see patterns and ideas and things emerging from the large amounts of notes I am taking this way allowing for many connections to be brought into the light.
+
+I am excited for the progress to come. I feel like I am on the top of a skate ramp about to drop in. I am an optimist in the David Deutsch sense, but right now I also feel very optimistic in the classical sense of the feeling that many good things are going to happen.
+
+
 ## 2026-12-08
 
 Back home in Melbourne.
