@@ -5,8 +5,8 @@ Static personal website built from Markdown (`content/`) + plain HTML layouts (`
 ## Folder map
 
 ```text
-content/     All your writing, projects, now log, bio, links, images, PDFs, downloads
-layout/      Plain HTML templates (home.html, archive.html, subpage.html) and style.css
+content/     All your writing, projects, health wiki, now log, bio, links, images, PDFs, downloads
+layout/      Plain HTML templates (home.html, archive.html, subpage.html, wiki.html) and style.css
 reading/     Standalone /reading/ bookshelf app + its Cloudflare Worker (worker.js, schema.sql)
 build.js     Builds dist/ and runs the local dev server (you rarely need to touch this)
 ```
@@ -20,6 +20,7 @@ build.js     Builds dist/ and runs the local dev server (you rarely need to touc
 - **Change nav links, email, location, or social links:** `content/site.json`
 - **Move links or edit HTML layout:** `layout/home.html`, `layout/archive.html`, `layout/subpage.html`
 - **Change colors, fonts, or spacing:** `layout/style.css`
+- **Add / edit Health Wiki entries:** `content/health/*.md` (copy `_template.md`, link pages with `[[Topic]]`, auto-generates backlinks & search at `/health/`; add `{"label": "Health", "path": "/health/"}` to `content/site.json` when ready to link it publicly)
 - **Add / edit books, covers, or notes:** https://isaacmp.xyz/reading/?edit
 
 ## Commands

@@ -1,0 +1,45 @@
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar wiki-bar">
+  <a class="brand" href="/">{{lemniscate}}<span>{{siteName}}</span></a>
+  <nav aria-label="Site">
+    {{nav}}
+  </nav>
+  <button class="plate-toggle" type="button" aria-label="Switch between day and night" title="Switch day / night" data-switch><span class="dn-day">Day</span><span class="dn-sep"> / </span><span class="dn-night">Night</span></button>
+</header>
+
+<div class="wiki-shell">
+  <aside class="wiki-rail" aria-label="Health wiki index">
+    <div class="wiki-rail-top">
+      <a class="wiki-home-link" href="/health/">Health Compendium</a>
+      <button type="button" class="wiki-rail-toggle" id="wiki-rail-toggle" aria-expanded="false" aria-controls="wiki-rail-body">Index ▾</button>
+    </div>
+
+    <div class="wiki-search-wrap">
+      <input
+        type="search"
+        id="wiki-search"
+        class="wiki-search"
+        placeholder="Search wiki… (/)"
+        aria-label="Search health wiki"
+        autocomplete="off"
+        spellcheck="false"
+      >
+      <div id="wiki-search-results" class="wiki-search-results" hidden role="listbox"></div>
+    </div>
+
+    <nav id="wiki-rail-body" class="wiki-rail-body" aria-label="Topics">
+      {{sidebar}}
+    </nav>
+  </aside>
+
+  <main id="main" class="wiki-main">
+    {{body}}
+  </main>
+</div>
+
+<footer class="bar wiki-bar foot">
+  <a href="#top">↑ Top</a>
+  <a href="/health/">Health Index</a>
+  <a href="/site.html">Site Index</a>
+  <a href="mailto:{{email}}">Email</a>
+</footer>

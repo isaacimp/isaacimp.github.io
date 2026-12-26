@@ -88,8 +88,9 @@ function minifyCss(source) {
 function addHeadingIds(html) {
   const headings = [];
   const used = new Set();
+  const decode = s => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
   const result = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_, inner) => {
-    const text = stripTags(inner);
+    const text = decode(stripTags(inner));
     let id = slugify(text) || 'section';
     while (used.has(id)) id += '-';
     used.add(id);
@@ -107,6 +108,7 @@ function parseFile(source) {
     const unquote = s => (/^".*"$/.test(s) ? (() => { try { return JSON.parse(s); } catch { return s.slice(1, -1); } })() : s.replace(/^'(.*)'$/, '$1'));
     const parseVal = s => (s === 'true' ? true : s === 'false' ? false : s.startsWith('[') ? s.slice(1, -1).split(',').map(x => unquote(x.trim())).filter(Boolean) : unquote(s));
     for (const line of match[1].split(/\r?\n/)) {
+      if (/^\s*#/.test(line)) continue;
       const colon = line.indexOf(':');
       if (colon > 0) data[line.slice(0, colon).trim()] = parseVal(line.slice(colon + 1).trim());
     }
@@ -157,6 +159,7 @@ function build() {
   const homeTpl = readLayout('home.html');
   const archiveTpl = readLayout('archive.html');
   const subpageTpl = readLayout('subpage.html');
+  const wikiTpl = fs.existsSync(path.join(layoutDir, 'wiki.html')) ? readLayout('wiki.html') : '';
 
   let termCount = 0;
   const md = new Marked({
@@ -222,7 +225,9 @@ addEventListener('scroll',hideTip,{passive:true});addEventListener('resize',hide
     }]
   });
 
-  const shell = ({ title, description, path: urlPath, robots, here, landing, ogType = 'website', canonical = true, body }) => {
+  const wikiScript = `addEventListener('DOMContentLoaded',()=>{const inp=document.getElementById('wiki-search'),box=document.getElementById('wiki-search-results'),tog=document.getElementById('wiki-rail-toggle'),body=document.getElementById('wiki-rail-body');if(tog&&body){tog.addEventListener('click',()=>{const open=body.classList.toggle('is-open');tog.setAttribute('aria-expanded',String(open));tog.textContent=open?'Index ▴':'Index ▾'})}if(!inp||!box)return;let idx=null,active=-1,hits=[];const load=async()=>{if(idx)return idx;try{idx=await fetch('/health/search.json').then(r=>r.json())}catch{idx=[]}return idx};const escH=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const render=(list)=>{hits=list;active=list.length?0:-1;if(!inp.value.trim()){box.hidden=true;box.innerHTML='';return}box.hidden=false;if(!list.length){box.innerHTML='<div class="ws-empty">No matching entries</div>';return}box.innerHTML=list.slice(0,8).map((x,i)=>'<a class="ws-hit'+(i===0?' is-active':'')+'" href="'+x.path+'" role="option"><span class="ws-title">'+escH(x.title)+'</span><span class="ws-cat">'+escH(x.category)+'</span>'+(x.summary?'<span class="ws-sum">'+escH(x.summary)+'</span>':'')+'</a>').join('')};inp.addEventListener('focus',load);inp.addEventListener('input',async()=>{const q=inp.value.trim().toLowerCase();if(!q){render([]);return}const data=await load();const words=q.split(/\\s+/);const res=data.filter(x=>{const hay=[x.title,x.category,x.summary,x.protocol,...(x.aliases||[]),...(x.headings||[])].join(' ').toLowerCase();return words.every(w=>hay.includes(w))});res.sort((a,b)=>(b.title.toLowerCase().includes(q)?1:0)-(a.title.toLowerCase().includes(q)?1:0));render(res)});inp.addEventListener('keydown',e=>{if(e.key==='Escape'){inp.value='';render([]);inp.blur();return}if(!hits.length)return;if(e.key==='ArrowDown'){e.preventDefault();active=(active+1)%Math.min(hits.length,8)}else if(e.key==='ArrowUp'){e.preventDefault();active=(active-1+Math.min(hits.length,8))%Math.min(hits.length,8)}else if(e.key==='Enter'&&active>=0){e.preventDefault();location.href=hits[active].path;return}else return;box.querySelectorAll('.ws-hit').forEach((el,i)=>el.classList.toggle('is-active',i===active))});document.addEventListener('click',e=>{if(!e.target.closest('.wiki-search-wrap')){box.hidden=true}});document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!a?.isContentEditable&&!/INPUT|TEXTAREA|SELECT/.test(a?.tagName||'')){e.preventDefault();inp.focus();inp.select()}})});`;
+
+  const shell = ({ title, description, path: urlPath, robots, here, landing, wiki, sidebar, ogType = 'website', canonical = true, body }) => {
     const hasTerms = body.includes('class="term"');
     const ogBlock = canonical ? `<link rel="canonical" href="${site.url}${urlPath}">
 <meta property="og:site_name" content="${esc(site.author)}">
@@ -234,13 +239,13 @@ ${description ? `<meta property="og:description" content="${esc(description)}">\
 <meta property="og:image:height" content="625">
 <meta name="twitter:card" content="summary_large_image">
 ` : '';
-    const inner = landing ? body : fill(subpageTpl, {
-      lemniscate: LEMNISCATE,
-      siteName: esc(site.name),
-      nav: site.nav.map(item => `<a href="${item.path}"${item.path === here ? ' aria-current="page"' : ''}>${esc(item.label)}</a>`).join('\n    '),
-      body,
-      email: esc(site.email)
-    });
+    const navHtml = site.nav.map(item => `<a href="${item.path}"${item.path === here ? ' aria-current="page"' : ''}>${esc(item.label)}</a>`).join('\n    ');
+    const inner = landing
+      ? body
+      : wiki
+        ? fill(wikiTpl, { lemniscate: LEMNISCATE, siteName: esc(site.name), nav: navHtml, sidebar: sidebar || '', body, email: esc(site.email) })
+        : fill(subpageTpl, { lemniscate: LEMNISCATE, siteName: esc(site.name), nav: navHtml, body, email: esc(site.email) });
+    const bodyCls = landing ? ' class="is-home"' : wiki ? ' class="is-wiki"' : '';
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -249,14 +254,14 @@ ${description ? `<meta property="og:description" content="${esc(description)}">\
 <title>${esc(title)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${robots ? `<meta name="robots" content="${esc(robots)}">\n` : ''}${ogBlock}<meta name="color-scheme" content="light dark">
 <script>
-${themeScript}${hasTerms ? `\n${tipScript}` : ''}
+${themeScript}${hasTerms ? `\n${tipScript}` : ''}${wiki ? `\n${wikiScript}` : ''}
 </script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(site.name)}" href="/feed.xml">
 <style>${css}</style>
 <script type="speculationrules">${specRules}</script>
 </head>
-<body id="top"${landing ? ' class="is-home"' : ''}>
+<body id="top"${bodyCls}>
 ${inner}
 </body>
 </html>
@@ -445,6 +450,392 @@ ${inner}
   }));
 
   if (fs.existsSync(path.join(readingDir, 'index.html'))) listed.push('/reading/');
+
+  // Health Wiki (/health/) — Obsidian-friendly Markdown + [[wikilinks]] + backlink contexts + wanted pages + search index
+  const healthDir = path.join(contentDir, 'health');
+  if (wikiTpl && fs.existsSync(healthDir)) {
+    const wikiHome = readFile(path.join(healthDir, 'index.md'));
+    const wikiPublic = site.nav.some(n => n.path === '/health/');
+    const toList = v => (Array.isArray(v) ? v : v ? [String(v)] : []).map(s => String(s).trim()).filter(Boolean);
+    const wikiDocs = [];
+    for (const src of readFolder(healthDir)) {
+      const updated = src.data.updated || src.data.date || '';
+      if (updated && !isValidDate(updated)) {
+        errors.push(`${path.relative(root, src.file)}: invalid updated date "${updated}"`);
+        continue;
+      }
+      const title = src.data.title || src.slug.replace(/-/g, ' ');
+      wikiDocs.push({
+        slug: src.slug,
+        title,
+        category: src.data.category || 'Notes',
+        updated,
+        protocol: src.data.protocol || '',
+        summary: src.data.summary || src.data.description || '',
+        aliases: toList(src.data.aliases),
+        relatedRaw: toList(src.data.related),
+        order: src.data.order === undefined ? 999 : Number(src.data.order),
+        unlisted: Boolean(src.data.unlisted),
+        path: `/health/${src.slug}.html`,
+        rawBody: src.body,
+        outlinks: new Set(),
+        backlinks: new Set(),
+        backlinkSnippets: new Map(),
+        redlinks: new Set()
+      });
+    }
+
+    const normKey = s => String(s || '').trim().toLowerCase();
+    const wikiLookup = new Map();
+    for (const doc of wikiDocs) {
+      wikiLookup.set(normKey(doc.slug), doc);
+      wikiLookup.set(normKey(doc.title), doc);
+      for (const a of doc.aliases) wikiLookup.set(normKey(a), doc);
+    }
+
+    const findWikiTarget = raw => {
+      const hashIdx = raw.indexOf('#');
+      const pagePart = (hashIdx > -1 ? raw.slice(0, hashIdx) : raw).trim();
+      const frag = hashIdx > -1 ? slugify(raw.slice(hashIdx + 1).trim()) : '';
+      const target = wikiLookup.get(normKey(pagePart)) || wikiLookup.get(slugify(pagePart)) || null;
+      return { target, pagePart, frag };
+    };
+
+    const cleanSnippet = raw => {
+      const text = raw
+        .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_, left, right) => {
+          const { target } = findWikiTarget(left);
+          return target ? right.trim() : left.trim();
+        })
+        .replace(/\[\[([^\]]+)\]\]/g, (_, inner) => inner.split('#')[0].trim())
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*_`>#]/g, '')
+        .replace(/^[-+]\s+/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return text.length > 170 ? `${text.slice(0, 167).replace(/\s+\S*$/, '')}…` : text;
+    };
+
+    const wantedMap = new Map(); // normKey -> { label, sources: Set<doc> }
+    const recordWanted = (label, currentDoc) => {
+      if (!currentDoc || currentDoc.unlisted) return;
+      const k = normKey(label);
+      if (!wantedMap.has(k)) wantedMap.set(k, { label, sources: new Set() });
+      wantedMap.get(k).sources.add(currentDoc);
+    };
+
+    const resolveWikiLinks = (source, currentDoc, trackGraph = true) => {
+      if (!source) return '';
+      const codeSpans = [];
+      const masked = source.replace(/```[\s\S]*?```|`[^`\n]+`/g, m => {
+        codeSpans.push(m);
+        return `\x00WCODE${codeSpans.length - 1}\x00`;
+      });
+      const linked = masked.replace(/\[\[([^\]]+)\]\]/g, (full, inner) => {
+        const pipe = inner.indexOf('|');
+        if (pipe > -1) {
+          const left = inner.slice(0, pipe).trim();
+          const right = inner.slice(pipe + 1).trim();
+          const { target, frag } = findWikiTarget(left);
+          if (target) {
+            if (trackGraph && currentDoc && target !== currentDoc) {
+              currentDoc.outlinks.add(target);
+              target.backlinks.add(currentDoc);
+            }
+            const href = frag ? `${target.path}#${frag}` : target.path;
+            return `<a class="wiki-link" href="${href}">${esc(right || target.title)}</a>`;
+          }
+          // Not a wiki page — preserve [[word|tooltip]] syntax for the glossary extension
+          return full;
+        }
+        const key = inner.trim();
+        const { target, pagePart, frag } = findWikiTarget(key);
+        if (target) {
+          if (trackGraph && currentDoc && target !== currentDoc) {
+            currentDoc.outlinks.add(target);
+            target.backlinks.add(currentDoc);
+          }
+          const href = frag ? `${target.path}#${frag}` : target.path;
+          const display = frag ? `${pagePart} § ${inner.slice(inner.indexOf('#') + 1).trim()}` : key;
+          return `<a class="wiki-link" href="${href}">${esc(display)}</a>`;
+        }
+        if (trackGraph && currentDoc) {
+          currentDoc.redlinks.add(pagePart);
+          recordWanted(pagePart, currentDoc);
+        }
+        return `<span class="wiki-redlink" title="Entry not written yet">${esc(pagePart)}</span>`;
+      });
+      return linked.replace(/\x00WCODE(\d+)\x00/g, (_, i) => codeSpans[Number(i)]);
+    };
+
+    const collectBacklinkSnippets = doc => {
+      const blocks = doc.rawBody.split(/\n+/).map(b => b.trim()).filter(b => b && !b.startsWith('#') && !b.startsWith('|'));
+      for (const block of blocks) {
+        const matches = [...block.matchAll(/\[\[([^\]]+)\]\]/g)];
+        for (const m of matches) {
+          const inner = m[1];
+          const left = inner.includes('|') ? inner.slice(0, inner.indexOf('|')).trim() : inner.trim();
+          const { target } = findWikiTarget(left);
+          if (target && target !== doc && !target.backlinkSnippets.has(doc)) {
+            const snippet = cleanSnippet(block);
+            if (snippet) target.backlinkSnippets.set(doc, snippet);
+          }
+        }
+      }
+    };
+
+    for (const doc of wikiDocs) {
+      const resolved = resolveWikiLinks(doc.rawBody, doc, true);
+      const { html, headings } = addHeadingIds(render(resolved));
+      doc.html = html;
+      doc.headings = headings;
+      doc.minutes = readingMinutes(html);
+      doc.protocolHtml = doc.protocol ? resolveWikiLinks(esc(doc.protocol), doc, true) : '';
+      collectBacklinkSnippets(doc);
+    }
+
+    const visibleWiki = wikiDocs.filter(d => !d.unlisted);
+    const catRank = ['Foundations', 'Protocols', 'Environment', 'Nutrition', 'Sleep', 'Substances', 'Experiments', 'Notes'];
+    const catMap = new Map();
+    for (const doc of visibleWiki) {
+      catMap.set(doc.category, [...(catMap.get(doc.category) || []), doc]);
+    }
+    const wikiCategories = [...catMap.keys()].sort((a, b) => {
+      const ia = catRank.indexOf(a), ib = catRank.indexOf(b);
+      if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      return a.localeCompare(b);
+    }).map(name => ({
+      name,
+      id: `cat-${slugify(name)}`,
+      docs: catMap.get(name).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title))
+    }));
+
+    const wantedList = [...wantedMap.values()]
+      .sort((a, b) => b.sources.size - a.sources.size || a.label.localeCompare(b.label));
+
+    const totalConnections = visibleWiki.reduce((sum, d) => sum + d.outlinks.size, 0);
+
+    const renderSidebar = activePath => {
+      const overviewActive = activePath === '/health/' ? ' aria-current="page"' : '';
+      return `<ul class="wiki-tree">
+<li class="wiki-overview-item"><a href="/health/"${overviewActive}>Overview</a>${wantedList.length ? ` <span class="wiki-rail-sep">·</span> <a href="/health/#wanted">Unwritten (${wantedList.length})</a>` : ''}</li>
+${wikiCategories.map(cat => `<li class="wiki-cat-group">
+<a class="wiki-cat-label" href="/health/#${cat.id}">${esc(cat.name)} <span class="count">${cat.docs.length}</span></a>
+<ul>
+${cat.docs.map(d => `<li><a href="${d.path}"${d.path === activePath ? ' aria-current="page"' : ''}>${esc(d.title)}</a></li>`).join('\n')}
+</ul>
+</li>`).join('\n')}
+</ul>`;
+    };
+
+    const renderNavbox = activePath => `<nav class="wiki-navbox" aria-label="Health Compendium index">
+<div class="wiki-navbox-head"><a href="/health/">Health Compendium</a><span>${visibleWiki.length} entries</span></div>
+<div class="wiki-navbox-rows">
+${wikiCategories.map(cat => `<div class="wiki-navbox-row">
+<a class="wn-cat" href="/health/#${cat.id}">${esc(cat.name)}</a>
+<div class="wn-links">${cat.docs.map(d => d.path === activePath ? `<span class="wn-here" aria-current="page">${esc(d.title)}</span>` : `<a href="${d.path}">${esc(d.title)}</a>`).join('<span class="wn-sep" aria-hidden="true"> · </span>')}</div>
+</div>`).join('\n')}
+</div>
+</nav>`;
+
+    // Individual wiki article pages
+    for (const doc of wikiDocs) {
+      const outlinks = [...doc.outlinks].filter(x => !x.unlisted).sort((a, b) => a.title.localeCompare(b.title));
+      const backlinks = [...doc.backlinks].filter(x => !x.unlisted).sort((a, b) => a.title.localeCompare(b.title));
+
+      // Compute related pages (explicit `related`, 2-hop graph connections, and same-category siblings)
+      const directSet = new Set([doc, ...outlinks, ...backlinks]);
+      const relatedScores = new Map();
+      const bump = (target, pts) => {
+        if (!target || target === doc || target.unlisted) return;
+        relatedScores.set(target, (relatedScores.get(target) || 0) + pts);
+      };
+      for (const r of doc.relatedRaw) {
+        const { target } = findWikiTarget(r);
+        if (target) bump(target, 10);
+      }
+      for (const neighbor of [...outlinks, ...backlinks]) {
+        for (const hop of [...neighbor.outlinks, ...neighbor.backlinks]) {
+          if (!directSet.has(hop)) bump(hop, 2);
+        }
+      }
+      for (const sibling of visibleWiki) {
+        if (sibling.category === doc.category && sibling !== doc) bump(sibling, 1);
+      }
+      const relatedDocs = [...relatedScores.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].title.localeCompare(b[0].title))
+        .map(([d]) => d)
+        .slice(0, 6);
+
+      const inlineLinks = list => list.map(x => `<a href="${x.path}">${esc(x.title)}</a>`).join(', ');
+      const catId = `cat-${slugify(doc.category)}`;
+
+      const infoRows = [
+        ['Category', `<a href="/health/#${catId}">${esc(doc.category)}</a>`],
+        doc.updated && ['Updated', `<time datetime="${doc.updated}">${formatDate(doc.updated)}</time>`],
+        doc.protocolHtml && ['Protocol', `<span class="wiki-info-prose">${doc.protocolHtml}</span>`],
+        outlinks.length && ['Links to', `<span class="wiki-info-links">${inlineLinks(outlinks)}</span>`],
+        backlinks.length && ['Linked from', `<span class="wiki-info-links">${inlineLinks(backlinks)}</span>`]
+      ].filter(Boolean);
+
+      const infobox = infoRows.length ? `<aside class="wiki-infobox" aria-label="Entry ledger">
+<dl class="wiki-infobox-grid">
+${infoRows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('\n')}
+</dl>
+</aside>` : '';
+
+      const hatParts = [
+        doc.aliases.length ? `<em>Also: ${doc.aliases.map(esc).join(', ')}</em>` : '',
+        doc.updated ? `Updated <time datetime="${doc.updated}">${formatDate(doc.updated)}</time>` : '',
+        `${outlinks.length + backlinks.length} ${outlinks.length + backlinks.length === 1 ? 'connection' : 'connections'}`
+      ].filter(Boolean);
+      const hatnote = `<p class="wiki-hatnote">${hatParts.join(' <span aria-hidden="true">·</span> ')}</p>`;
+
+      const toc = doc.headings.length < 2 ? '' : `<nav class="wiki-toc" aria-label="Contents">
+<p class="wiki-toc-label">Contents</p>
+<ol>
+${doc.headings.map((h, i) => `<li><span class="wiki-toc-num">${String(i + 1).padStart(2, '0')}</span><a href="#${h.id}">${esc(h.text)}</a></li>`).join('\n')}
+</ol>
+</nav>`;
+
+      const backlinksHtml = backlinks.length ? `<section class="wiki-backlinks" aria-label="What links here">
+<div class="sec-head"><h2>What links here</h2><span class="count">${backlinks.length}</span></div>
+<ul class="wiki-backlink-list">
+${backlinks.map(b => {
+  const ctx = doc.backlinkSnippets.get(b) || b.summary;
+  return `<li><a class="wiki-bl-title" href="${b.path}">${esc(b.title)}</a><span class="wiki-bl-cat">${esc(b.category)}</span>${ctx ? `<p class="wiki-bl-ctx">${esc(ctx)}</p>` : ''}</li>`;
+}).join('\n')}
+</ul>
+</section>` : '';
+
+      const seeAlsoHtml = relatedDocs.length ? `<section class="wiki-seealso" aria-label="See also">
+<span class="wiki-seealso-label">See also</span>
+<span class="wiki-seealso-links">${relatedDocs.map(d => `<a href="${d.path}">${esc(d.title)}</a>`).join('<span aria-hidden="true"> · </span>')}</span>
+</section>` : '';
+
+      const bodyHtml = toc && doc.html.includes('<h2 ')
+        ? doc.html.replace('<h2 ', `${toc}\n<h2 `)
+        : `${toc}${doc.html}`;
+
+      const articleBody = `<div class="wiki-crumb"><a href="/health/">Health</a> <span aria-hidden="true">/</span> <a href="/health/#${catId}">${esc(doc.category)}</a></div>
+<article class="wiki-article">
+<h1 class="wiki-title">${esc(doc.title)}</h1>
+${hatnote}
+${doc.summary ? `<p class="wiki-lead">${esc(doc.summary)}</p>` : ''}
+<div class="wiki-body">
+${infobox}
+<div class="prose wiki-prose">
+${bodyHtml}</div>
+</div>
+</article>
+${backlinksHtml}
+${seeAlsoHtml}
+${renderNavbox(doc.path)}`;
+
+      add(doc.path, shell({
+        title: `${doc.title} — Health — ${site.name}`,
+        description: doc.summary || doc.protocol,
+        path: doc.path,
+        here: '/health/',
+        wiki: true,
+        sidebar: renderSidebar(doc.path),
+        body: articleBody
+      }), undefined, !wikiPublic || doc.unlisted);
+    }
+
+    // /health/ Main Encyclopedia Frontispiece
+    const homeResolved = resolveWikiLinks(wikiHome.body, null, false);
+    const homeHtml = homeResolved.trim() ? render(homeResolved) : '';
+    const latestUpdated = visibleWiki.map(d => d.updated).filter(Boolean).sort().pop() || '';
+    const activeProtocols = visibleWiki.filter(d => d.protocol);
+    const recentEntries = visibleWiki.filter(d => d.updated).sort((a, b) => b.updated.localeCompare(a.updated) || a.title.localeCompare(b.title)).slice(0, 8);
+
+    const protocolsHtml = activeProtocols.length ? `<section class="wiki-section" id="protocols">
+<div class="sec-head"><h2>Current Protocols</h2><span class="count">${activeProtocols.length}</span></div>
+<table class="wiki-proto-table">
+<thead><tr><th>Topic</th><th>Current approach</th></tr></thead>
+<tbody>
+${activeProtocols.map(d => `<tr>
+<td class="wp-topic"><a href="${d.path}">${esc(d.title)}</a></td>
+<td class="wp-proto">${d.protocolHtml}</td>
+</tr>`).join('\n')}
+</tbody>
+</table>
+</section>` : '';
+
+    const directoryHtml = visibleWiki.length ? `<section class="wiki-section" id="compendium">
+<div class="sec-head"><h2>Compendium</h2><span class="count">${visibleWiki.length} entries</span></div>
+<div class="wiki-dir-grid">
+${wikiCategories.map(cat => `<div class="wiki-dir-cat" id="${cat.id}">
+<h3>${esc(cat.name)} <span class="count">${cat.docs.length}</span></h3>
+<ul>
+${cat.docs.map(d => {
+  const conn = d.outlinks.size + d.backlinks.size;
+  return `<li>
+<div class="wd-row"><a href="${d.path}">${esc(d.title)}</a>${conn ? `<span class="wd-conn">${conn} ${conn === 1 ? 'link' : 'links'}</span>` : ''}</div>
+${d.summary ? `<p>${esc(d.summary)}</p>` : ''}
+</li>`;
+}).join('\n')}
+</ul>
+</div>`).join('\n')}
+</div>
+</section>` : `<section class="wiki-section" id="compendium">
+<p class="meta">No entries published yet.</p>
+</section>`;
+
+    const wantedHtml = wantedList.length ? `<section class="wiki-section" id="wanted">
+<div class="sec-head"><h2>Unwritten Topics</h2><span class="count">${wantedList.length}</span></div>
+<ul class="wiki-wanted-list">
+${wantedList.map(w => {
+  const srcs = [...w.sources].sort((a, b) => a.title.localeCompare(b.title));
+  return `<li><span class="wiki-redlink">${esc(w.label)}</span><span class="wiki-wanted-from">← ${srcs.map(s => `<a href="${s.path}">${esc(s.title)}</a>`).join(', ')}</span></li>`;
+}).join('\n')}
+</ul>
+</section>` : '';
+
+    const recentHtml = recentEntries.length ? `<section class="wiki-section" id="recent">
+<div class="sec-head"><h2>Recently Updated</h2></div>
+<ul class="w-list">
+${recentEntries.map(d => `<li><a href="${d.path}">${esc(d.title)}</a><span class="date">${formatDate(d.updated)}</span></li>`).join('\n')}
+</ul>
+</section>` : '';
+
+    const statsParts = visibleWiki.length ? [
+      `${visibleWiki.length} ${visibleWiki.length === 1 ? 'entry' : 'entries'}`,
+      `${totalConnections} internal ${totalConnections === 1 ? 'link' : 'links'}`,
+      wantedList.length ? `<a href="#wanted">${wantedList.length} unwritten</a>` : '',
+      latestUpdated ? `Updated ${formatDate(latestUpdated)}` : ''
+    ].filter(Boolean) : [];
+
+    const wikiHomeBody = `<div class="wiki-crumb"><span>Compendium</span></div>
+<h1 class="wiki-title">${esc(wikiHome.data.title || 'Health')}</h1>
+${statsParts.length ? `<p class="wiki-hatnote">${statsParts.join(' <span aria-hidden="true">·</span> ')}</p>\n` : ''}${homeHtml ? `<div class="prose wiki-prose wiki-home-intro">${homeHtml}</div>` : ''}
+${protocolsHtml}
+${directoryHtml}
+${wantedHtml}
+${recentHtml}`;
+
+    add('/health/', shell({
+      title: `${wikiHome.data.title || 'Health'} — ${site.name}`,
+      description: wikiHome.data.description || 'Personal health and longevity wiki, protocols, and notes.',
+      path: '/health/',
+      here: '/health/',
+      wiki: true,
+      sidebar: renderSidebar('/health/'),
+      body: wikiHomeBody
+    }), undefined, !wikiPublic);
+
+    output.set('health/search.json', JSON.stringify(visibleWiki.map(d => ({
+      title: d.title,
+      path: d.path,
+      category: d.category,
+      summary: d.summary,
+      protocol: d.protocol,
+      aliases: d.aliases,
+      headings: d.headings.map(h => h.text)
+    }))));
+  }
+
   add('/404.html', shell({
     title: `Not found — ${site.name}`, path: '/404.html', robots: 'noindex', canonical: false, here: '',
     body: `<h1>Not found</h1>\n<p>Nothing lives at this address. Return <a href="/">home</a> or view the <a href="/site.html">index</a>.</p>`
