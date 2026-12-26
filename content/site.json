@@ -11,6 +11,10 @@
       "path": "/now/"
     },
     {
+      "label": "Health",
+      "path": "/health/"
+    },
+    {
       "label": "Projects",
       "path": "/projects/"
     },
