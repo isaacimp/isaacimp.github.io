@@ -11,7 +11,7 @@ updated: 2026-12-26
 # Optional one-line summary of what you actually do.
 # Automatically compiled into the "Current Protocols" table on /health/ and shown in the side ledger.
 # Supports [[wikilinks]] inside the protocol text too.
-protocol: air purifier, eye mask, early dinner and liquids, stay cool, light upon waking.
+protocol: air purifier, eye mask, avoiding late food/ liquids, stay cool, light upon waking.
 
 # Optional one-sentence lead shown under the title, in search results, directory, and fallback backlinks.
 summary: These are my ideas around improving sleep quality and efficiency to try and get more out of less sleep.
@@ -29,4 +29,4 @@ summary: These are my ideas around improving sleep quality and efficiency to try
 # unlisted: true
 ---
 
-I have always hated sleep. It feels like such a waste of time and I cringe at the thought of how much life has been lost because everyone for all of human history has had to lay down for ~6-9 hours each night and put their brain and body into low battery mode. One day sleep will be solved and we will no longer require sleep for any normal functioning of our brain or body. Until then, I will do what I can to make sure sleep is easy and of the highest quality I can manage without applying some strict schedule to myself.
+I have always hated sleep. It feels like such a waste of time and I cringe at the thought of how much life has been lost because everyone for all of human history has had to lay down for ~6-9 hours each night and put their brain and body into low battery mode. One day sleep will be solved and we will no longer require sleep for any normal functioning of our brain or body. Until then, I will do what I can to make sure my sleep is easy and of the highest quality I can manage without applying some strict schedule to myself.
