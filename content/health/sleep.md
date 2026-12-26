@@ -29,4 +29,4 @@ summary: These are my ideas around improving sleep quality and efficiency to try
 # unlisted: true
 ---
 
-I have always hated sleep. It feels like such a waste of time and I cringe at the thought of how much life has been lost because everyone for all of human history has had to lay down for 6-9 hours every single day and put their brain and body into low battery mode. One day sleep will be solved and we will no longer require sleep for any normal functioning of our brain or body. Until then, I will do what I can to make sure sleep is easy and of the highest quality I can manage without applying some strict schedule to myself.
+I have always hated sleep. It feels like such a waste of time and I cringe at the thought of how much life has been lost because everyone for all of human history has had to lay down for ~6-9 hours each night and put their brain and body into low battery mode. One day sleep will be solved and we will no longer require sleep for any normal functioning of our brain or body. Until then, I will do what I can to make sure sleep is easy and of the highest quality I can manage without applying some strict schedule to myself.
