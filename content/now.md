@@ -9,7 +9,7 @@ An archive of my now entries — inspired by [Derek Sivers](https://sive.rs) and
 
 Working on various ideas (mostly in health) at the moment and trying to figure out exactly what is going wrong and how to fix it. I am looking at buying a concept 2 rower so I can get good quality zone 2 cardio and full body exercise for both my healthspan and muscle growth.
 
-I'm going back to uni in March to finish off my CS degree for a few reasons none of which I am confident in but since Australia has HECS I don't have to pay until I make above a certain amount so I'll just take advantage of that and work on my own projects still during uni. I still have very string feeling against uni but for now my decision is that I am better off just finishing it.
+I'm going back to uni in March to finish off my CS degree for a few reasons none of which I am that confident in. Since Australia has HECS I don't have to pay until I make above a certain income so I'll just take advantage of that and work on my own projects during uni as well because it's fairly easy for me. I still have very strong feeling against uni but for now my decision is that I am better off just finishing it.
 
 ## 2026-12-21
 
