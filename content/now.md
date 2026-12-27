@@ -5,6 +5,12 @@ description: What I am doing at the moment — newest entry at the top.
 
 An archive of my now entries — inspired by [Derek Sivers](https://sive.rs) and [nownownow.com](https://nownownow.com/about).
 
+## 2026-12-27
+
+Working on various ideas (mostly in health) at the moment and trying to figure out exactly what is going wrong and how to fix it. I am looking at buying a concept 2 rower so I can get good quality zone 2 cardio and full body exercise for both my healthspan and muscle growth.
+
+I'm going back to uni in March to finish off my CS degree for a few reasons none of which I am confident in but since Australia has HECS I don't have to pay until I make above a certain amount so I'll just take advantage of that and work on my own projects still during uni. I still have very string feeling against uni but for now my decision is that I am better off just finishing it.
+
 ## 2026-12-21
 
 I am making massive progress on my health with the aid of Gemini Neon. This model is the first one to really blow me away and legitimatly change my life in many ways. It has helped me understand my own health and issues more then anything else and it just works really well. I feel very good.
