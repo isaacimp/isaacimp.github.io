@@ -259,6 +259,7 @@ ${themeScript}${hasTerms ? `\n${tipScript}` : ''}${wiki ? `\n${wikiScript}` : ''
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(site.name)}" href="/feed.xml">
 <style>${css}</style>
+<script defer src="/ticker.js"></script>
 <script type="speculationrules">${specRules}</script>
 </head>
 <body id="top"${bodyCls}>
@@ -858,6 +859,7 @@ ${recentHtml}`;
   // Copy static assets
   const copies = [
     [path.join(layoutDir, 'favicon.svg'), path.join(distDir, 'favicon.svg')],
+    [path.join(layoutDir, 'ticker.js'), path.join(distDir, 'ticker.js')],
     [path.join(contentDir, 'img'), path.join(distDir, 'img')],
     [path.join(contentDir, 'pdfs'), path.join(distDir, 'pdfs')],
     [path.join(contentDir, 'downloads'), path.join(distDir, 'downloads')],

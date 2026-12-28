@@ -171,15 +171,11 @@ a.brand:hover { color: var(--accent); }
 /* ==========================================
    HOME — CELESTIAL FOLIO (OCHRE + STARRY DOME)
    ========================================== */
-.folio { max-width: var(--width); margin: 0 auto; padding: 1.5rem 1.5rem 5.5rem; }
-.folio-top {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 0.5rem;
-}
+.folio { max-width: var(--width); margin: 0 auto; padding: 0.75rem 1.5rem 5.5rem; }
 
 .cenotaph-stage {
   position: relative;
-  padding-top: 2.35rem;
+  padding-top: 2.1rem;
 }
 
 .orbit-diagram {
@@ -1378,6 +1374,321 @@ body.is-wiki main.wiki-main {
   .wp-topic { white-space: normal; width: auto; padding-right: 0; }
 }
 
+/* ==========================================
+   OPPOSING VERTICAL DUAL TICKER
+   ========================================== */
+.dual-ticker {
+  --ticker-width: 1.65rem;
+  --ticker-stacked-width: 22.5rem;
+  --ticker-spine-height: 26rem;
+  --ticker-opacity: 0.42;
+  --ticker-hover-opacity: 0.85;
+  --ticker-font-size: 0.67rem;
+  --ticker-sep-pad: 0.48rem;
+  font: 400 var(--ticker-font-size)/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  user-select: none;
+}
+
+/* Mode 1: Edge Left (default) & Edge Right — both opposing strips paired along one viewport edge */
+.dual-ticker[data-mode="edge-left"],
+.dual-ticker[data-mode="edge-right"] {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dual-ticker[data-mode="edge-left"] {
+  left: 0;
+  border-right: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+.dual-ticker[data-mode="edge-right"] {
+  right: 0;
+  border-left: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+.dual-ticker[data-mode="edge-left"] .ticker-strip,
+.dual-ticker[data-mode="edge-right"] .ticker-strip {
+  position: relative;
+  width: var(--ticker-width);
+  height: 100%;
+}
+.dual-ticker[data-mode="edge-left"] .ticker-strip--left,
+.dual-ticker[data-mode="edge-right"] .ticker-strip--left {
+  border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+/* Mode 2: Edge Frame — pinned to opposite left & right viewport edges */
+.dual-ticker[data-mode="edge"] {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dual-ticker[data-mode="edge"] .ticker-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--ticker-width);
+}
+.dual-ticker[data-mode="edge"] .ticker-strip--left {
+  left: 0;
+  border-right: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.dual-ticker[data-mode="edge"] .ticker-strip--right {
+  right: 0;
+  border-left: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+/* Mode 3: Paired Spine — both strips tucked side-by-side inside a container */
+.dual-ticker[data-mode="spine"] {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  height: var(--ticker-spine-height);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  pointer-events: auto;
+}
+body > .dual-ticker[data-mode="spine"] {
+  display: flex;
+  width: max-content;
+  margin: 0 auto 2.5rem;
+}
+.dual-ticker[data-mode="spine"] .ticker-strip {
+  position: relative;
+  width: var(--ticker-width);
+  height: 100%;
+}
+.dual-ticker[data-mode="spine"] .ticker-strip--left {
+  border-right: 1px solid var(--line);
+}
+
+/* Strip clip, fade mask, opacity, hover pause */
+.ticker-strip {
+  overflow: hidden;
+  opacity: var(--ticker-opacity);
+  transition: opacity 0.2s ease;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+}
+.dual-ticker[data-pause-on-hover="true"] .ticker-strip {
+  pointer-events: auto;
+}
+.dual-ticker[data-pause-on-hover="false"] .ticker-strip {
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dual-ticker[data-pause-on-hover="true"] .ticker-strip:hover {
+    opacity: var(--ticker-hover-opacity);
+  }
+  .dual-ticker[data-pause-on-hover="true"] .ticker-strip:hover .ticker-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Single moving track (NO gap — identical trailing spacing inside each group) */
+.ticker-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: max-content;
+  will-change: transform;
+}
+
+@keyframes ticker-up {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(0, -50%, 0); }
+}
+@keyframes ticker-down {
+  0% { transform: translate3d(0, -50%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes ticker-left {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes ticker-right {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.ticker-strip--up .ticker-track {
+  animation: ticker-up 20s linear infinite;
+}
+.ticker-strip--down .ticker-track {
+  animation: ticker-down 20s linear infinite;
+}
+
+/* Identical Copy 1 & Copy 2 halves (Rotated Tape default) */
+.ticker-group {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: var(--ticker-width);
+}
+.dual-ticker[data-orientation="rotated"][data-left-inward="true"] .ticker-strip--left .ticker-group {
+  transform: rotate(180deg);
+}
+
+.ticker-item {
+  display: inline;
+}
+.ticker-label {
+  color: var(--fg);
+  font-weight: 600;
+}
+.ticker-val {
+  color: var(--muted);
+}
+.ticker-sep {
+  display: inline-block;
+  padding-inline: var(--ticker-sep-pad);
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+/* Orientation 2: Stacked Horizontal Rows */
+.dual-ticker[data-orientation="stacked"] .ticker-strip {
+  width: var(--ticker-stacked-width);
+}
+.dual-ticker[data-orientation="stacked"] .ticker-track {
+  align-items: stretch;
+}
+.dual-ticker[data-orientation="stacked"] .ticker-group {
+  writing-mode: horizontal-tb;
+  text-orientation: initial;
+  width: 100%;
+  line-height: 1.35;
+  transform: none;
+}
+.dual-ticker[data-orientation="stacked"] .ticker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.3rem 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.dual-ticker[data-orientation="stacked"] .ticker-sep {
+  display: none;
+}
+
+/* Seam Debug Flag (?tickerDebug=1 or debugSeam: true) */
+.dual-ticker[data-debug-seam="true"] .ticker-strip {
+  opacity: 0.95;
+}
+.dual-ticker[data-debug-seam="true"] .ticker-group--clone,
+.dual-ticker[data-debug-seam="true"] .ticker-group--clone .ticker-label,
+.dual-ticker[data-debug-seam="true"] .ticker-group--clone .ticker-val {
+  color: var(--accent);
+}
+
+/* Responsive: keep vertical edge tickers visible on compact desktop/tablet by adding subtle clearance,
+   and switch to opposing horizontal bottom strips on true mobile (<= 44rem / 704px) */
+@media (min-width: 44.01rem) and (max-width: 58rem) {
+  body.has-ticker-left { padding-left: 3.3rem; }
+  body.has-ticker-right { padding-right: 3.3rem; }
+}
+@media (min-width: 44.01rem) and (max-width: 78rem) {
+  body.is-wiki.has-ticker-left { padding-left: 3.3rem; }
+  body.is-wiki.has-ticker-right { padding-right: 3.3rem; }
+}
+@media (min-width: 44.01rem) and (max-width: 54rem) {
+  body.has-ticker-edge { padding-left: 1.65rem; padding-right: 1.65rem; }
+}
+@media (min-width: 44.01rem) and (max-width: 74rem) {
+  body.is-wiki.has-ticker-edge { padding-left: 1.65rem; padding-right: 1.65rem; }
+}
+@media (max-width: 82rem) {
+  .dual-ticker[data-mode="edge"][data-orientation="stacked"],
+  .dual-ticker[data-mode="edge-left"][data-orientation="stacked"],
+  .dual-ticker[data-mode="edge-right"][data-orientation="stacked"] { display: none; }
+}
+
+/* Mobile (<= 44rem / 704px): opposing horizontal twin tape pinned along bottom edge */
+@media (max-width: 44rem) {
+  body.has-ticker-fixed {
+    padding-bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+  }
+  .dual-ticker[data-mode="edge-left"],
+  .dual-ticker[data-mode="edge-right"],
+  .dual-ticker[data-mode="edge"] {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    inset: auto 0 0 0;
+    width: 100%;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    background: var(--bg);
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    pointer-events: auto;
+  }
+  .dual-ticker[data-mode="edge-left"] .ticker-strip,
+  .dual-ticker[data-mode="edge-right"] .ticker-strip,
+  .dual-ticker[data-mode="edge"] .ticker-strip {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    height: var(--ticker-width);
+    border: 0;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  }
+  .dual-ticker[data-mode="edge-left"] .ticker-strip--left,
+  .dual-ticker[data-mode="edge-right"] .ticker-strip--left,
+  .dual-ticker[data-mode="edge"] .ticker-strip--left {
+    border-right: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  }
+  .dual-ticker[data-mode="edge-left"] .ticker-track,
+  .dual-ticker[data-mode="edge-right"] .ticker-track,
+  .dual-ticker[data-mode="edge"] .ticker-track {
+    flex-direction: row;
+    align-items: center;
+    width: max-content;
+    height: 100%;
+  }
+  .dual-ticker[data-mode="edge-left"] .ticker-strip--up .ticker-track,
+  .dual-ticker[data-mode="edge-right"] .ticker-strip--up .ticker-track,
+  .dual-ticker[data-mode="edge"] .ticker-strip--up .ticker-track {
+    animation-name: ticker-left;
+  }
+  .dual-ticker[data-mode="edge-left"] .ticker-strip--down .ticker-track,
+  .dual-ticker[data-mode="edge-right"] .ticker-strip--down .ticker-track,
+  .dual-ticker[data-mode="edge"] .ticker-strip--down .ticker-track {
+    animation-name: ticker-right;
+  }
+  .dual-ticker[data-mode="edge-left"] .ticker-group,
+  .dual-ticker[data-mode="edge-right"] .ticker-group,
+  .dual-ticker[data-mode="edge"] .ticker-group {
+    writing-mode: horizontal-tb !important;
+    text-orientation: initial;
+    transform: none !important;
+    line-height: var(--ticker-width);
+  }
+}
+
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
 
@@ -1405,6 +1716,8 @@ body.is-wiki main.wiki-main {
   @view-transition { navigation: none; }
   .star { animation: none; opacity: 0.6; }
   .term.show .tip { transition: none; }
+  .ticker-track { animation: none !important; transform: none !important; }
+  .ticker-group--clone { display: none !important; }
 }
 
 @media (forced-colors: active) {
@@ -1412,7 +1725,7 @@ body.is-wiki main.wiki-main {
 }
 
 @media print {
-  .skip, header.bar, footer.bar, .folio-top, .caption-row, .orbit-diagram, .orbit-nav, .mobile-nav, .wiki-rail, .pager, .toc, .folio-foot, .plate-dark, .dome-preview, .dome-stars { display: none; }
+  .skip, header.bar, footer.bar, .caption-row, .orbit-diagram, .orbit-nav, .mobile-nav, .wiki-rail, .pager, .toc, .folio-foot, .plate-dark, .dome-preview, .dome-stars, .dual-ticker { display: none; }
   .wiki-shell { display: block; padding: 0; }
   :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
     --bg: #fff; --fg: #000; --muted: #444; --accent: #000; --line: #ccc;
