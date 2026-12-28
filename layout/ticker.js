@@ -450,10 +450,11 @@
     }
 
     const syncBodyClasses = () => {
-      document.body.classList.remove('has-ticker-left', 'has-ticker-right', 'has-ticker-edge', 'has-ticker-fixed');
-      if (cfg.mode === 'edge-left') document.body.classList.add('has-ticker-left', 'has-ticker-fixed');
-      else if (cfg.mode === 'edge-right') document.body.classList.add('has-ticker-right', 'has-ticker-fixed');
-      else if (cfg.mode === 'edge') document.body.classList.add('has-ticker-edge', 'has-ticker-fixed');
+      document.body.classList.remove('has-ticker-left', 'has-ticker-right', 'has-ticker-edge', 'has-ticker-spine');
+      if (cfg.mode === 'edge-left') document.body.classList.add('has-ticker-left');
+      else if (cfg.mode === 'edge-right') document.body.classList.add('has-ticker-right');
+      else if (cfg.mode === 'edge') document.body.classList.add('has-ticker-edge');
+      else if (cfg.mode === 'spine') document.body.classList.add('has-ticker-spine');
     };
     syncBodyClasses();
 
@@ -484,8 +485,7 @@
 
     const activeControllers = new Set();
     const timers = [];
-    let resizeRaf = 0;
-    let resizeObserver = null;
+    let tickTimer = 0;
 
     const spaceNodes = new Map();
     const worldNodes = new Map();
@@ -558,7 +558,7 @@
     function populateStrip(stripObj, entries, valueMap, registry, itemElRegistry) {
       registry.clear();
       if (itemElRegistry) itemElRegistry.clear();
-      const { strip, track, group1, group2 } = stripObj;
+      const { track, group1, group2 } = stripObj;
       const horiz = isHorizontalMode();
 
       const buildPass = target => {
@@ -569,46 +569,53 @@
         target.append(frag);
       };
 
+      // Reset explicit pixel lock before measuring natural single-pass size
+      group1.style.width = '';
+      group1.style.height = '';
+      group2.style.width = '';
+      group2.style.height = '';
       group1.innerHTML = '';
       group2.innerHTML = '';
       buildPass(group1);
 
       const g1Rect = group1.getBoundingClientRect();
-      const sRect = strip.getBoundingClientRect();
       const singleSize = horiz ? g1Rect.width : g1Rect.height;
-      const viewportSize = horiz ? Math.max(window.innerWidth, sRect.width) : Math.max(window.innerHeight, sRect.height);
-      const minGroupSize = viewportSize + 120;
-      const repeats = singleSize > 0 ? Math.max(1, Math.ceil(minGroupSize / singleSize)) : 2;
+
+      // Use generous static screen budget so mobile URL bar expand/collapse or minor window resizes
+      // NEVER require rebuilding the DOM or restarting the animation.
+      const scr = window.screen || {};
+      const budgetSize = horiz
+        ? Math.max(window.innerWidth, scr.width || 0, 1024) + 160
+        : Math.max(window.innerHeight, scr.height || 0, 1440) + 160;
+      const repeats = singleSize > 0 ? Math.max(1, Math.ceil(budgetSize / singleSize)) : 2;
 
       for (let r = 1; r < repeats; r += 1) buildPass(group1);
       for (let r = 0; r < repeats; r += 1) buildPass(group2);
 
+      // Lock Copy 1 & Copy 2 to an exact whole integer pixel so GPU transform wraps with zero sub-pixel jitter
       const halfRect = group1.getBoundingClientRect();
-      const halfSize = horiz ? halfRect.width : halfRect.height;
-      if (halfSize > 0) {
-        track.style.animationDuration = `${(halfSize / cfg.speedPxPerSec).toFixed(3)}s`;
+      const exactPx = Math.ceil(horiz ? halfRect.width : halfRect.height);
+      if (exactPx > 0) {
+        if (horiz) {
+          group1.style.width = `${exactPx}px`;
+          group2.style.width = `${exactPx}px`;
+        } else {
+          group1.style.height = `${exactPx}px`;
+          group2.style.height = `${exactPx}px`;
+        }
+        track.style.setProperty('--ticker-shift', `${exactPx}px`);
+        track.style.animationDuration = `${(exactPx / cfg.speedPxPerSec).toFixed(3)}s`;
       }
-      return { repeats, halfSize };
+      return { repeats, exactPx };
     }
 
-    let lastLayoutSig = '';
+    let lastAxisSig = '';
     function calibrateLayout(force = false) {
       if (destroyed) return;
       const horiz = isHorizontalMode();
-      const rectA = stripA.strip.getBoundingClientRect();
-      const primaryDim = horiz ? rectA.width : rectA.height;
-      if (primaryDim < 20) return;
-
-      const sig = `${cfg.mode}|${cfg.orientation}|${horiz ? 'h' : 'v'}|${Math.ceil(primaryDim / 100)}`;
-      if (!force && sig === lastLayoutSig) {
-        for (const s of [stripA, stripB]) {
-          const r = s.group1.getBoundingClientRect();
-          const sz = horiz ? r.width : r.height;
-          if (sz > 0) s.track.style.animationDuration = `${(sz / cfg.speedPxPerSec).toFixed(3)}s`;
-        }
-        return;
-      }
-      lastLayoutSig = sig;
+      const sig = `${cfg.mode}|${cfg.orientation}|${horiz ? 'h' : 'v'}`;
+      if (!force && sig === lastAxisSig) return;
+      lastAxisSig = sig;
 
       const nowMs = Date.now();
       populateStrip(stripA, cfg.spaceItems, getSpaceStrings(nowMs), spaceNodes, null);
@@ -781,15 +788,18 @@
       }
     }
 
+    // Build ONCE on boot — no document.fonts.ready or window.resize rebuilds that cause visual jumps
     calibrateLayout(true);
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        if (!destroyed) calibrateLayout(true);
-      }).catch(() => {});
-    }
 
-    // Start 1 Hz tick + live HTTPS pollers (respecting localStorage caches)
-    timers.push(setInterval(updateValuesOnly, cfg.tickIntervalMs));
+    // Start 1 Hz tick (pauses automatically when tab is hidden for 0% background CPU)
+    const startTick = () => {
+      if (!tickTimer && !destroyed) tickTimer = setInterval(updateValuesOnly, cfg.tickIntervalMs);
+    };
+    const stopTick = () => {
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = 0; }
+    };
+    if (document.visibilityState !== 'hidden') startTick();
+
     pollIssLive();
     timers.push(setInterval(pollIssLive, cfg.issPollIntervalMs));
 
@@ -805,24 +815,18 @@
     pollLaunchLibrary();
     pollWorldBank();
 
-    const onResize = () => {
-      if (resizeRaf) cancelAnimationFrame(resizeRaf);
-      resizeRaf = requestAnimationFrame(() => calibrateLayout(false));
-    };
-    window.addEventListener('resize', onResize, { passive: true });
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(onResize);
-      resizeObserver.observe(stripA.strip);
-    }
-
-    const onMqChange = () => calibrateLayout(true);
+    // Only recalibrate if the viewport actually crosses the 44rem vertical <-> horizontal threshold
+    const onMqChange = () => calibrateLayout(false);
     if (mobileMq.addEventListener) mobileMq.addEventListener('change', onMqChange);
     else if (mobileMq.addListener) mobileMq.addListener(onMqChange);
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         updateValuesOnly();
+        startTick();
         if (!issLiveFix || Date.now() - issLiveFix.tsMs >= cfg.issPollIntervalMs) pollIssLive();
+      } else {
+        stopTick();
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -830,19 +834,17 @@
     function destroy() {
       if (destroyed) return;
       destroyed = true;
+      stopTick();
       for (const id of timers) clearInterval(id);
       timers.length = 0;
-      if (resizeRaf) cancelAnimationFrame(resizeRaf);
       for (const ctrl of activeControllers) {
         try { ctrl.abort(); } catch { /* ignore */ }
       }
       activeControllers.clear();
-      window.removeEventListener('resize', onResize);
       if (mobileMq.removeEventListener) mobileMq.removeEventListener('change', onMqChange);
       else if (mobileMq.removeListener) mobileMq.removeListener(onMqChange);
       document.removeEventListener('visibilitychange', onVisibility);
-      if (resizeObserver) resizeObserver.disconnect();
-      document.body.classList.remove('has-ticker-left', 'has-ticker-right', 'has-ticker-edge', 'has-ticker-fixed');
+      document.body.classList.remove('has-ticker-left', 'has-ticker-right', 'has-ticker-edge', 'has-ticker-spine');
       rootEl.remove();
     }
 
