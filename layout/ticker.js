@@ -378,7 +378,9 @@
       mountTarget.innerHTML = '';
       mountTarget.append(rootEl);
     } else {
-      document.body.append(rootEl);
+      const skip = document.body.querySelector(':scope > .skip');
+      if (skip) skip.after(rootEl);
+      else document.body.prepend(rootEl);
     }
 
     const syncBodyClasses = () => {

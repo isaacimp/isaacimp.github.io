@@ -1615,31 +1615,25 @@ body > .dual-ticker[data-mode="spine"] {
   .dual-ticker[data-mode="edge-right"][data-orientation="stacked"] { display: none; }
 }
 
-/* Mobile (<= 44rem / 704px): rock-solid horizontal bottom twin ribbon (zero scroll interference) */
+/* Mobile (<= 44rem / 704px): in-flow horizontal twin tape at the very top (scrolls with page, zero fixed-bar overlap) */
 @media (max-width: 44rem) {
-  body {
-    padding-bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px));
-  }
-  body.has-ticker-spine {
-    padding-bottom: 0;
-  }
   .dual-ticker[data-mode="edge-left"],
   .dual-ticker[data-mode="edge-right"],
   .dual-ticker[data-mode="edge"] {
-    position: fixed;
+    position: relative;
     top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    inset: auto 0 0 0;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    inset: auto;
     width: 100%;
     height: auto;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    background: var(--bg);
+    background: transparent;
     border: 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding: 0.45rem 0 0;
     pointer-events: none !important;
     touch-action: pan-y;
     transform: translate3d(0, 0, 0);
