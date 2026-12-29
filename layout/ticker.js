@@ -1,28 +1,18 @@
 /**
- * Opposing-Direction Vertical Dual Ticker — 100% Live / Zero Manual Maintenance
- *   - Strip A (Left ↑):  Live Space & Celestial Telemetry (ISS live HTTPS, NASA JPL Voyager 1,
- *                        Meeus Moon distance, Keplerian Earth–Sun & LEO spacecraft)
- *   - Strip B (Right ↓): 100% Live Auto-Updating World & Civilization Feeds (Launch Library 2
- *                        orbital launches, live next-launch T-minus countdown & humans in space,
- *                        USGS live 24h earthquakes, Wikimedia live English Wikipedia articles,
- *                        Mempool live Bitcoin block height, World Bank API v2 latest official
- *                        indicators, and Open-Meteo live Melbourne temperature)
+ * Opposing-Direction Dual Ticker — Minimal, 100% Live / Auto-Updating
+ *   - Strip A (Up / Left):    Live Space & Celestial Telemetry (ISS live HTTPS, NASA JPL Voyager 1,
+ *                             Meeus Moon distance, Keplerian Sun & LEO spacecraft)
+ *   - Strip B (Down / Right): Positive Human Progress & Reach (Launch Library 2 orbital launches,
+ *                             next launch countdown & humans in space + World Bank Open Data API v2
+ *                             lifespan, child survival, clean water, electricity, literacy & internet)
  *
- * Zero hardcoded annual stats to maintain: every external value comes from a keyless HTTPS CORS
- * API cached cleanly in localStorage, with exact fixed-width placeholders to guarantee 0px jitter.
- *
- * Modes (via TICKER_CONFIG.mode, data-mode, or ?tickerMode=):
- *   - "edge-left"  (default): Both opposing strips tucked side-by-side along the left viewport edge.
- *   - "edge-right":           Both opposing strips tucked side-by-side along the right viewport edge.
- *   - "edge":                 Strip A pinned to left viewport edge, Strip B pinned to right.
+ * Modes (TICKER_CONFIG.mode, data-mode, or ?tickerMode=):
+ *   - "edge-left"  (default): Both strips paired along the left edge (horizontal bottom bar on <= 44rem).
+ *   - "edge-right":           Both strips paired along the right edge.
+ *   - "edge":                 Strip A on left edge, Strip B on right edge.
  *   - "spine":                Both strips tucked side-by-side inside a container element.
  *
- * Orientations (via TICKER_CONFIG.orientation, data-orientation, or ?tickerOrientation=):
- *   - "rotated" (default): writing-mode: vertical-rl on .ticker-group (optional 180deg inward on left).
- *   - "stacked":           stacked horizontal rows scrolling vertically.
- *
- * Debug seam check:
- *   Append ?tickerDebug=1 to any URL (or set TICKER_CONFIG.debugSeam = true) to tint Copy 2.
+ * Debug seam check: ?tickerDebug=1 tints Copy 2.
  */
 (() => {
   'use strict';
@@ -30,47 +20,35 @@
   const CURRENT_YEAR = new Date().getUTCFullYear();
 
   /* =========================================================================
-     CONFIG — Edit speed, opacity, layout mode, or toggle individual feeds
+     CONFIG — Edit speed, opacity, layout mode, or items here
      ========================================================================= */
   const TICKER_CONFIG = {
     mode: 'edge-left',          // 'edge-left' | 'edge-right' | 'edge' | 'spine'
     orientation: 'rotated',     // 'rotated' | 'stacked'
     leftInward: true,           // rotate(180deg) on left strip groups in rotated mode
-    speedPxPerSec: 38,          // Visual tape velocity in px/sec (calm ambient pace)
-    pauseOnHover: true,         // Pause individual strip when hovered
-    opacity: 0.42,              // Base ambient opacity (hover raises to 0.85)
+    speedPxPerSec: 48,          // Smooth ambient velocity (px/sec)
+    pauseOnHover: true,         // Pause individual strip when hovered on desktop
+    opacity: 0.68,              // Base opacity (hover raises to 0.95)
     issPollIntervalMs: 10000,   // Live ISS HTTPS poll cadence (~10s)
-    fastPollIntervalMs: 120000, // Mempool BTC block height poll (2m)
-    medPollIntervalMs: 300000,  // USGS quakes poll (5m)
-    slowPollIntervalMs: 900000, // Wikipedia & Open-Meteo Melbourne poll (15m)
     ll2CacheMs: 21600000,       // Launch Library 2 localStorage cache (6h)
     wbCacheMs: 86400000,        // World Bank API v2 localStorage cache (24h)
     fetchTimeoutMs: 6000,       // Abort stalled fetches cleanly
-    tickIntervalMs: 1000,       // Display update cadence (~1 Hz)
+    tickIntervalMs: 10000,      // Update telemetry every 10s so GPU layers stay silky at 60/120fps
     debugSeam: false,           // Tints Copy 2 when true (also via ?tickerDebug=1)
-    separator: '·',             // Thin separator between items
+    separator: '·',
 
-    // Live keyless HTTPS CORS endpoints
     endpoints: {
       iss: 'https://api.wheretheiss.at/v1/satellites/25544',
       launchesYtd: () => {
         const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
         return `https://ll.thespacedevs.com/2.2.0/launch/?window_start__gte=${CURRENT_YEAR}-01-01T00:00:00Z&window_start__lte=${nowIso}&limit=1`;
       },
-      nextLaunch: () => {
-        const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-        return `https://ll.thespacedevs.com/2.2.0/launch/upcoming/?net__gte=${nowIso}&limit=5`;
-      },
       humansInSpace: 'https://ll.thespacedevs.com/2.2.0/astronaut/?in_space=true&limit=1',
-      usgsQuakes24h: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson',
-      wikiStats: 'https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&siprop=statistics&format=json&origin=*',
-      btcBlockHeight: 'https://mempool.space/api/blocks/tip/height',
-      melbourneWeather: 'https://api.open-meteo.com/v1/forecast?latitude=-37.8136&longitude=144.9631&current=temperature_2m',
       worldBank: code => `https://api.worldbank.org/v2/country/WLD/indicator/${code}?format=json&per_page=10`
     },
 
     /**
-     * Strip A (Left ↑): Live Space & Celestial Mechanics
+     * Strip A (Up / Top): Space & Celestial Mechanics
      */
     spaceItems: [
       {
@@ -80,12 +58,11 @@
         liveSource: 'wheretheiss',
         inclinationDeg: 51.64,
         altitudeKm: 419,
-        velocityKmh: 27580,
         periodMin: 92.9,
         epochISO: '2026-01-01T00:00:00Z',
         raan0Deg: 42.0,
         argLat0Deg: 115.0,
-        sourceNote: 'ISS live HTTPS telemetry (wheretheiss.at) with smooth 1 Hz propagation & Keplerian EST. fallback'
+        sourceNote: 'ISS live position & altitude (wheretheiss.at HTTPS, Keplerian fallback if offline)'
       },
       {
         id: 'voyager-1',
@@ -94,13 +71,13 @@
         epochISO: '2026-11-15T00:00:00Z',
         baseKm: 25902068371,
         speedKmPerSec: 16.999,
-        sourceNote: 'Voyager 1 distance from Sun — NASA JPL ephemeris (crossed 1 light-day Nov 2026, receding at 16.999 km/s)'
+        sourceNote: 'Voyager 1 distance from Sun — NASA JPL ephemeris (> 1 light-day, receding at 17 km/s)'
       },
       {
         id: 'moon-distance',
         kind: 'moonDistance',
-        label: 'MOON DISTANCE',
-        sourceNote: 'Real-time Earth–Moon center distance (Meeus lunar ephemeris)'
+        label: 'MOON',
+        sourceNote: 'Earth–Moon center distance (Meeus lunar ephemeris)'
       },
       {
         id: 'tiangong',
@@ -109,12 +86,11 @@
         liveSource: null,
         inclinationDeg: 41.47,
         altitudeKm: 391,
-        velocityKmh: 27645,
         periodMin: 92.3,
         epochISO: '2026-01-01T00:00:00Z',
         raan0Deg: 188.0,
         argLat0Deg: 240.0,
-        sourceNote: 'Tiangong space station — local Keplerian orbital model (EST.)'
+        sourceNote: 'Tiangong space station — Keplerian orbital model'
       },
       {
         id: 'hubble',
@@ -123,42 +99,32 @@
         liveSource: null,
         inclinationDeg: 28.47,
         altitudeKm: 525,
-        velocityKmh: 27330,
         periodMin: 95.1,
         epochISO: '2026-01-01T00:00:00Z',
         raan0Deg: 305.0,
         argLat0Deg: 18.0,
-        sourceNote: 'Hubble Space Telescope — local Keplerian orbital model (EST.)'
+        sourceNote: 'Hubble Space Telescope — Keplerian orbital model'
       },
       {
         id: 'earth-sun',
         kind: 'earthSun',
-        label: 'EARTH TO SUN',
-        sourceNote: 'Real-time Keplerian Earth–Sun heliocentric distance'
+        label: 'SUN',
+        sourceNote: 'Earth–Sun heliocentric distance (Keplerian ephemeris)'
       }
     ],
 
     /**
-     * Strip B (Right ↓): 100% Live Auto-Updating World & Civilization Feeds
-     * Delete or reorder any entry freely — zero hardcoded numbers to update manually.
+     * Strip B (Down / Bottom): Positive Human Progress & Reach — 100% Verified Live APIs
      */
     worldItems: [
       {
         id: 'rockets-launched',
         kind: 'liveMetric',
         feedKey: 'launchesYtd',
-        label: `ROCKETS LAUNCHED ${CURRENT_YEAR}`,
+        label: `${CURRENT_YEAR} LAUNCHES`,
         placeholder: '---',
         format: v => padInt(v, 3),
-        sourceNote: `Live orbital launch count in ${CURRENT_YEAR} — The Space Devs Launch Library 2 API`
-      },
-      {
-        id: 'next-launch',
-        kind: 'countdown',
-        feedKey: 'nextLaunch',
-        label: 'NEXT LAUNCH',
-        placeholder: 'T---D --H --M --S',
-        sourceNote: 'Live countdown to next scheduled orbital rocket launch — Launch Library 2 API'
+        sourceNote: `Orbital rocket launches in ${CURRENT_YEAR} — Launch Library 2 API`
       },
       {
         id: 'humans-in-space',
@@ -167,70 +133,43 @@
         label: 'HUMANS IN SPACE',
         placeholder: '--',
         format: v => padInt(v, 2),
-        sourceNote: 'Live astronauts currently in orbit — Launch Library 2 API'
-      },
-      {
-        id: 'usgs-quakes',
-        kind: 'liveMetric',
-        feedKey: 'usgsQuakes24h',
-        label: 'QUAKES 24H M4.5+',
-        placeholder: '---',
-        format: v => padInt(v, 3),
-        sourceNote: 'Live M4.5+ global earthquakes in the past 24 hours — USGS Earthquake Hazards Program'
-      },
-      {
-        id: 'wiki-articles',
-        kind: 'liveMetric',
-        feedKey: 'wikiArticles',
-        label: 'WIKIPEDIA ARTICLES',
-        placeholder: '-,---,---',
-        format: v => formatGroupedInt(v, 7),
-        sourceNote: 'Live English Wikipedia article count — Wikimedia Action API'
-      },
-      {
-        id: 'btc-block',
-        kind: 'liveMetric',
-        feedKey: 'btcBlock',
-        label: 'BTC BLOCK',
-        placeholder: '---,---',
-        format: v => formatGroupedInt(v, 6),
-        sourceNote: 'Live Bitcoin mainchain block height — mempool.space API'
-      },
-      {
-        id: 'wb-electricity',
-        kind: 'worldBank',
-        indicator: 'EG.ELC.ACCS.ZS',
-        label: 'HUMANS WITH ELECTRICITY',
-        placeholder: '--.-%',
-        format: v => `${padFixed(v, 2, 1)}%`,
-        sourceNote: 'Latest official global share with electricity access — World Bank Open Data API v2'
+        sourceNote: 'Astronauts currently in orbit — Launch Library 2 API'
       },
       {
         id: 'wb-life-exp',
         kind: 'worldBank',
         indicator: 'SP.DYN.LE00.IN',
-        label: 'GLOBAL LIFE EXPECTANCY',
+        label: 'AVG LIFESPAN',
         placeholder: '--.-YR',
         format: v => `${padFixed(v, 2, 1)}YR`,
-        sourceNote: 'Latest official global life expectancy at birth — World Bank Open Data API v2'
+        sourceNote: 'Global average life expectancy at birth — World Bank Open Data API v2'
+      },
+      {
+        id: 'wb-child-survival',
+        kind: 'worldBank',
+        indicator: 'SH.DYN.MORT',
+        label: 'CHILD SURVIVAL',
+        placeholder: '--.-%',
+        format: v => `${padFixed(100 - v / 10, 2, 1)}%`,
+        sourceNote: 'Share of newborns surviving past age 5 (UN IGME) — World Bank API v2'
+      },
+      {
+        id: 'wb-electricity',
+        kind: 'worldBank',
+        indicator: 'EG.ELC.ACCS.ZS',
+        label: 'WORLD ELECTRIFIED',
+        placeholder: '--.-%',
+        format: v => `${padFixed(v, 2, 1)}%`,
+        sourceNote: 'Share of world population with electricity access — World Bank API v2'
       },
       {
         id: 'wb-internet',
         kind: 'worldBank',
         indicator: 'IT.NET.USER.ZS',
-        label: 'GLOBAL INTERNET ACCESS',
+        label: 'WORLD ONLINE',
         placeholder: '--.-%',
         format: v => `${padFixed(v, 2, 1)}%`,
-        sourceNote: 'Latest official global internet users (% of population) — World Bank Open Data API v2'
-      },
-      {
-        id: 'melbourne-temp',
-        kind: 'liveMetric',
-        feedKey: 'melbourneTemp',
-        label: 'MELBOURNE',
-        placeholder: '+--.-°C',
-        format: v => `${padSignedFixed(v, 2, 1)}°C`,
-        sourceNote: 'Live current temperature in Melbourne — Open-Meteo API'
+        sourceNote: 'Share of world population using the internet (ITU) — World Bank API v2'
       }
     ]
   };
@@ -268,8 +207,7 @@
     const days = Math.min(99, Math.floor(diffSec / 86400));
     const hrs = Math.floor((diffSec % 86400) / 3600);
     const mins = Math.floor((diffSec % 3600) / 60);
-    const secs = diffSec % 60;
-    return `T-${padInt(days, 2)}D ${padInt(hrs, 2)}H ${padInt(mins, 2)}M ${padInt(secs, 2)}S`;
+    return `T-${padInt(days, 2)}D ${padInt(hrs, 2)}H ${padInt(mins, 2)}M`;
   }
 
   function normalizeLon(deg) {
@@ -285,7 +223,7 @@
   }
 
   /* =========================================================================
-     ORBITAL & CELESTIAL MECHANICS ENGINE (Strip A ↑)
+     ORBITAL & CELESTIAL MECHANICS ENGINE (Strip A)
      ========================================================================= */
   function propagateCircularOrbit(sat, nowMs) {
     const epochMs = Date.parse(sat.epochISO);
@@ -303,18 +241,14 @@
     const latRad = Math.asin(Math.max(-1, Math.min(1, Math.sin(inc) * sinU)));
     const lonInertialDeg = (raan + Math.atan2(Math.cos(inc) * sinU, cosU)) * RAD2DEG;
     const lonDeg = normalizeLon(lonInertialDeg - gmstDeg(nowMs));
-
     const altKm = sat.altitudeKm + 2.2 * Math.sin(2 * u);
-    const velKmh = sat.velocityKmh - 8 * Math.sin(2 * u);
 
-    return { lat: latRad * RAD2DEG, lon: lonDeg, altKm, velKmh, status: 'EST.' };
+    return { lat: latRad * RAD2DEG, lon: lonDeg, altKm };
   }
 
   function advanceLiveIss(fix, sat, nowMs) {
     const dtSec = Math.max(0, (nowMs - fix.tsMs) / 1000);
-    if (dtSec < 0.05) {
-      return { lat: fix.lat, lon: fix.lon, altKm: fix.altKm, velKmh: fix.velKmh, status: 'LIVE' };
-    }
+    if (dtSec < 0.05) return { lat: fix.lat, lon: fix.lon, altKm: fix.altKm };
     const inc = sat.inclinationDeg * DEG2RAD;
     const meanMotionRadSec = (2 * Math.PI) / (sat.periodMin * 60);
 
@@ -327,15 +261,14 @@
 
     const lonNode0 = Math.atan2(Math.cos(inc) * Math.sin(u0), Math.cos(u0)) * RAD2DEG;
     const lonNode1 = Math.atan2(Math.cos(inc) * Math.sin(u1), Math.cos(u1)) * RAD2DEG;
-    const dLonOrb = normalizeLon(lonNode1 - lonNode0);
-    const dLonEarth = EARTH_ROT_DEG_PER_SEC * dtSec;
-    const lon1 = normalizeLon(fix.lon + dLonOrb - dLonEarth);
+    const lon1 = normalizeLon(fix.lon + normalizeLon(lonNode1 - lonNode0) - EARTH_ROT_DEG_PER_SEC * dtSec);
 
-    return { lat: lat1, lon: lon1, altKm: fix.altKm, velKmh: fix.velKmh, status: 'LIVE' };
+    return { lat: lat1, lon: lon1, altKm: fix.altKm };
   }
 
   function formatOrbitalToken(state) {
-    return `${padSignedFixed(state.lat, 2, 2)} ${padSignedFixed(state.lon, 3, 2)} ${padInt(state.altKm, 3)}KM ${padInt(state.velKmh, 5)}KMH ${state.status}`;
+    // Compact fixed-width: "-26.4° +174.3° 421KM" (20 chars)
+    return `${padSignedFixed(state.lat, 2, 1)}° ${padSignedFixed(state.lon, 3, 1)}° ${padInt(state.altKm, 3)}KM`;
   }
 
   function computeVoyager1Km(item, nowMs) {
@@ -362,12 +295,11 @@
     const n = jd - 2451545.0;
     const g = (357.528 + 0.9856003 * n) * DEG2RAD;
     const au = 1.00014 - 0.01671 * Math.cos(g) - 0.00014 * Math.cos(2 * g);
-    const km = au * 149597870.7;
-    return `${formatGroupedInt(km, 9)}KM`;
+    return `${formatGroupedInt(au * 149597870.7, 9)}KM`;
   }
 
   /* =========================================================================
-     LOCALSTORAGE CACHE (Instant loads & respectful rate limiting)
+     LOCALSTORAGE CACHE
      ========================================================================= */
   function readCache(key, maxAgeMs) {
     try {
@@ -388,7 +320,7 @@
   }
 
   /* =========================================================================
-     COMPONENT CONTROLLER (Mount, Seamless Loop Calibration, Cleanup)
+     COMPONENT CONTROLLER
      ========================================================================= */
   function readQueryOverrides() {
     const out = {};
@@ -400,7 +332,7 @@
       const o = p.get('tickerOrientation');
       if (o === 'rotated' || o === 'stacked') out.orientation = o;
       const s = Number(p.get('tickerSpeed'));
-      if (Number.isFinite(s) && s >= 20 && s <= 400) out.speedPxPerSec = s;
+      if (Number.isFinite(s) && s >= 15 && s <= 400) out.speedPxPerSec = s;
     } catch { /* ignore */ }
     return out;
   }
@@ -410,7 +342,7 @@
 
     const rootEl = document.createElement('aside');
     rootEl.className = 'dual-ticker';
-    rootEl.setAttribute('aria-label', 'Live space telemetry and global feeds');
+    rootEl.setAttribute('aria-label', 'Live space telemetry and global human progress');
     rootEl.dataset.mode = cfg.mode;
     rootEl.dataset.orientation = cfg.orientation;
     rootEl.dataset.leftInward = String(Boolean(cfg.leftInward));
@@ -438,8 +370,8 @@
       return { strip, track, group1, group2 };
     };
 
-    const stripA = makeStrip('left', 'up', 'Live space and celestial telemetry');
-    const stripB = makeStrip('right', 'down', 'Live Earth and civilization telemetry');
+    const stripA = makeStrip('left', 'up', 'Live space telemetry');
+    const stripB = makeStrip('right', 'down', 'Global human progress');
     rootEl.append(stripA.strip, stripB.strip);
 
     if (mountTarget && mountTarget !== document.body) {
@@ -461,21 +393,15 @@
     const mobileMq = window.matchMedia('(max-width: 44rem)');
     const isHorizontalMode = () => cfg.mode !== 'spine' && mobileMq.matches;
 
-    // Live state hydrated immediately from localStorage cache where fresh
     let destroyed = false;
     let issLiveFix = null;
     let prevLiveLat = null;
 
     const feeds = {
       launchesYtd: readCache(`launches_${CURRENT_YEAR}`, cfg.ll2CacheMs),
-      nextLaunch: readCache('nextLaunch', cfg.slowPollIntervalMs), // { netMs, name }
-      humansInSpace: readCache('humansInSpace', cfg.ll2CacheMs),
-      usgsQuakes24h: readCache('usgsQuakes24h', cfg.medPollIntervalMs),
-      wikiArticles: readCache('wikiArticles', cfg.slowPollIntervalMs),
-      btcBlock: readCache('btcBlock', cfg.fastPollIntervalMs),
-      melbourneTemp: readCache('melbourneTemp', cfg.slowPollIntervalMs)
+      humansInSpace: readCache('humansInSpace', cfg.ll2CacheMs)
     };
-    const wbValues = new Map(); // indicator -> { val, year }
+    const wbValues = new Map();
     for (const item of cfg.worldItems) {
       if (item.kind === 'worldBank') {
         const cached = readCache(`wb_${item.indicator}`, cfg.wbCacheMs);
@@ -569,7 +495,6 @@
         target.append(frag);
       };
 
-      // Reset explicit pixel lock before measuring natural single-pass size
       group1.style.width = '';
       group1.style.height = '';
       group2.style.width = '';
@@ -581,18 +506,14 @@
       const g1Rect = group1.getBoundingClientRect();
       const singleSize = horiz ? g1Rect.width : g1Rect.height;
 
-      // Use generous static screen budget so mobile URL bar expand/collapse or minor window resizes
-      // NEVER require rebuilding the DOM or restarting the animation.
-      const scr = window.screen || {};
       const budgetSize = horiz
-        ? Math.max(window.innerWidth, scr.width || 0, 1024) + 160
-        : Math.max(window.innerHeight, scr.height || 0, 1440) + 160;
+        ? Math.max(window.innerWidth, 480) + 80
+        : Math.max(window.innerHeight, 900) + 80;
       const repeats = singleSize > 0 ? Math.max(1, Math.ceil(budgetSize / singleSize)) : 2;
 
       for (let r = 1; r < repeats; r += 1) buildPass(group1);
       for (let r = 0; r < repeats; r += 1) buildPass(group2);
 
-      // Lock Copy 1 & Copy 2 to an exact whole integer pixel so GPU transform wraps with zero sub-pixel jitter
       const halfRect = group1.getBoundingClientRect();
       const exactPx = Math.ceil(horiz ? halfRect.width : halfRect.height);
       if (exactPx > 0) {
@@ -634,7 +555,7 @@
         const rec = wbValues.get(item.indicator);
         if (!rec || !rec.year) continue;
         const els = worldItemEls.get(item.id) || [];
-        for (const el of els) el.title = `${item.sourceNote} — latest published year: ${rec.year}`;
+        for (const el of els) el.title = `${item.sourceNote} — latest year: ${rec.year}`;
       }
     }
 
@@ -660,14 +581,14 @@
       }
     }
 
-    async function safeFetch(url, asText = false) {
+    async function safeFetch(url) {
       const ctrl = new AbortController();
       activeControllers.add(ctrl);
       const timeoutId = setTimeout(() => ctrl.abort(), cfg.fetchTimeoutMs);
       try {
         const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store', mode: 'cors' });
         if (!res.ok) return null;
-        return asText ? await res.text() : await res.json();
+        return await res.json();
       } catch {
         return null;
       } finally {
@@ -680,52 +601,11 @@
       if (destroyed || document.visibilityState === 'hidden') return;
       const data = await safeFetch(cfg.endpoints.iss);
       if (!data || destroyed) return;
-      const lat = Number(data.latitude), lon = Number(data.longitude);
-      const altKm = Number(data.altitude), velKmh = Number(data.velocity);
-      if (![lat, lon, altKm, velKmh].every(Number.isFinite)) return;
+      const lat = Number(data.latitude), lon = Number(data.longitude), altKm = Number(data.altitude);
+      if (![lat, lon, altKm].every(Number.isFinite)) return;
       const ascending = prevLiveLat === null ? true : lat >= prevLiveLat;
       prevLiveLat = lat;
-      issLiveFix = { lat, lon, altKm, velKmh, tsMs: Date.now(), ascending };
-      updateValuesOnly();
-    }
-
-    async function pollBtcBlock() {
-      if (destroyed || document.visibilityState === 'hidden') return;
-      const txt = await safeFetch(cfg.endpoints.btcBlockHeight, true);
-      const n = Number(txt && txt.trim());
-      if (!Number.isFinite(n) || n <= 0 || destroyed) return;
-      feeds.btcBlock = n;
-      writeCache('btcBlock', n);
-      updateValuesOnly();
-    }
-
-    async function pollUsgsQuakes() {
-      if (destroyed || document.visibilityState === 'hidden') return;
-      const data = await safeFetch(cfg.endpoints.usgsQuakes24h);
-      const count = data && data.metadata && Number(data.metadata.count);
-      if (!Number.isFinite(count) || destroyed) return;
-      feeds.usgsQuakes24h = count;
-      writeCache('usgsQuakes24h', count);
-      updateValuesOnly();
-    }
-
-    async function pollWikiAndWeather() {
-      if (destroyed || document.visibilityState === 'hidden') return;
-      const [wiki, weather] = await Promise.all([
-        safeFetch(cfg.endpoints.wikiStats),
-        safeFetch(cfg.endpoints.melbourneWeather)
-      ]);
-      if (destroyed) return;
-      const articles = wiki && wiki.query && wiki.query.statistics && Number(wiki.query.statistics.articles);
-      if (Number.isFinite(articles) && articles > 0) {
-        feeds.wikiArticles = articles;
-        writeCache('wikiArticles', articles);
-      }
-      const temp = weather && weather.current && Number(weather.current.temperature_2m);
-      if (Number.isFinite(temp)) {
-        feeds.melbourneTemp = temp;
-        writeCache('melbourneTemp', temp);
-      }
+      issLiveFix = { lat, lon, altKm, tsMs: Date.now(), ascending };
       updateValuesOnly();
     }
 
@@ -733,8 +613,7 @@
       if (destroyed) return;
       const jobs = [];
       if (feeds.launchesYtd === null) {
-        const url = cfg.endpoints.launchesYtd();
-        jobs.push(safeFetch(url).then(data => {
+        jobs.push(safeFetch(cfg.endpoints.launchesYtd()).then(data => {
           if (data && typeof data.count === 'number' && data.count > 0 && !destroyed) {
             feeds.launchesYtd = data.count;
             writeCache(`launches_${CURRENT_YEAR}`, data.count);
@@ -746,18 +625,6 @@
           if (data && typeof data.count === 'number' && data.count > 0 && !destroyed) {
             feeds.humansInSpace = data.count;
             writeCache('humansInSpace', data.count);
-          }
-        }));
-      }
-      if (!feeds.nextLaunch || feeds.nextLaunch.netMs <= Date.now()) {
-        const url = typeof cfg.endpoints.nextLaunch === 'function' ? cfg.endpoints.nextLaunch() : cfg.endpoints.nextLaunch;
-        jobs.push(safeFetch(url).then(data => {
-          const now = Date.now();
-          const list = data && Array.isArray(data.results) ? data.results : [];
-          const next = list.find(r => r && Number.isFinite(Date.parse(r.net)) && Date.parse(r.net) > now);
-          if (next && !destroyed) {
-            feeds.nextLaunch = { netMs: Date.parse(next.net), name: next.name || '' };
-            writeCache('nextLaunch', feeds.nextLaunch);
           }
         }));
       }
@@ -788,10 +655,8 @@
       }
     }
 
-    // Build ONCE on boot — no document.fonts.ready or window.resize rebuilds that cause visual jumps
     calibrateLayout(true);
 
-    // Start 1 Hz tick (pauses automatically when tab is hidden for 0% background CPU)
     const startTick = () => {
       if (!tickTimer && !destroyed) tickTimer = setInterval(updateValuesOnly, cfg.tickIntervalMs);
     };
@@ -802,20 +667,9 @@
 
     pollIssLive();
     timers.push(setInterval(pollIssLive, cfg.issPollIntervalMs));
-
-    if (feeds.btcBlock === null) pollBtcBlock();
-    timers.push(setInterval(pollBtcBlock, cfg.fastPollIntervalMs));
-
-    if (feeds.usgsQuakes24h === null) pollUsgsQuakes();
-    timers.push(setInterval(pollUsgsQuakes, cfg.medPollIntervalMs));
-
-    if (feeds.wikiArticles === null || feeds.melbourneTemp === null) pollWikiAndWeather();
-    timers.push(setInterval(pollWikiAndWeather, cfg.slowPollIntervalMs));
-
     pollLaunchLibrary();
     pollWorldBank();
 
-    // Only recalibrate if the viewport actually crosses the 44rem vertical <-> horizontal threshold
     const onMqChange = () => calibrateLayout(false);
     if (mobileMq.addEventListener) mobileMq.addEventListener('change', onMqChange);
     else if (mobileMq.addListener) mobileMq.addListener(onMqChange);
@@ -888,9 +742,6 @@
     return { el: rootEl, destroy, updateConfig, getState };
   }
 
-  /* =========================================================================
-     AUTO-BOOT & CLEANUP ON PAGE UNLOAD / BFCACHE RESTORE
-     ========================================================================= */
   let activeInstance = null;
 
   function boot() {

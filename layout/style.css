@@ -1381,8 +1381,8 @@ body.is-wiki main.wiki-main {
   --ticker-width: 1.65rem;
   --ticker-stacked-width: 22.5rem;
   --ticker-spine-height: 26rem;
-  --ticker-opacity: 0.42;
-  --ticker-hover-opacity: 0.85;
+  --ticker-opacity: 0.68;
+  --ticker-hover-opacity: 0.95;
   --ticker-font-size: 0.67rem;
   --ticker-sep-pad: 0.48rem;
   --ticker-fade: 2.25rem;
@@ -1396,7 +1396,7 @@ body.is-wiki main.wiki-main {
   isolation: isolate;
 }
 
-/* Mode 1: Edge Left (default) & Edge Right — both opposing strips paired along one viewport edge */
+/* Mode 1: Edge Left (default) & Edge Right — borderless opposing text paired along one viewport edge */
 .dual-ticker[data-mode="edge-left"],
 .dual-ticker[data-mode="edge-right"] {
   position: fixed;
@@ -1407,7 +1407,7 @@ body.is-wiki main.wiki-main {
   flex-direction: row;
   align-items: stretch;
   gap: 0;
-  background: var(--bg);
+  background: transparent;
   pointer-events: none;
   overflow: hidden;
   transform: translate3d(0, 0, 0);
@@ -1416,11 +1416,9 @@ body.is-wiki main.wiki-main {
 }
 .dual-ticker[data-mode="edge-left"] {
   left: 0;
-  border-right: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
 }
 .dual-ticker[data-mode="edge-right"] {
   right: 0;
-  border-left: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
 }
 .dual-ticker[data-mode="edge-left"] .ticker-strip,
 .dual-ticker[data-mode="edge-right"] .ticker-strip {
@@ -1428,12 +1426,8 @@ body.is-wiki main.wiki-main {
   width: var(--ticker-width);
   height: 100%;
 }
-.dual-ticker[data-mode="edge-left"] .ticker-strip--left,
-.dual-ticker[data-mode="edge-right"] .ticker-strip--left {
-  border-right: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-}
 
-/* Mode 2: Edge Frame — pinned to opposite left & right viewport edges */
+/* Mode 2: Edge Frame — borderless text pinned to opposite left & right viewport edges */
 .dual-ticker[data-mode="edge"] {
   position: fixed;
   inset: 0;
@@ -1447,15 +1441,13 @@ body.is-wiki main.wiki-main {
   top: 0;
   bottom: 0;
   width: var(--ticker-width);
-  background: var(--bg);
+  background: transparent;
 }
 .dual-ticker[data-mode="edge"] .ticker-strip--left {
   left: 0;
-  border-right: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
 }
 .dual-ticker[data-mode="edge"] .ticker-strip--right {
   right: 0;
-  border-left: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
 }
 
 /* Mode 3: Paired Spine — both strips tucked side-by-side inside a container */
@@ -1465,7 +1457,6 @@ body.is-wiki main.wiki-main {
   align-items: stretch;
   gap: 0;
   height: var(--ticker-spine-height);
-  border: 1px solid var(--line);
   background: var(--bg);
   pointer-events: auto;
 }
@@ -1479,33 +1470,12 @@ body > .dual-ticker[data-mode="spine"] {
   width: var(--ticker-width);
   height: 100%;
 }
-.dual-ticker[data-mode="spine"] .ticker-strip--left {
-  border-right: 1px solid var(--line);
-}
 
-/* Strip clip, strict containment, & hardware-friendly edge fades (no mask-image scroll flicker) */
+/* Strip clip & layout/paint containment (pure transparent text, no backing box) */
 .ticker-strip {
   position: relative;
   overflow: hidden;
-  contain: strict;
-}
-.ticker-strip::before,
-.ticker-strip::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: var(--ticker-fade);
-  pointer-events: none;
-  z-index: 2;
-}
-.ticker-strip::before {
-  top: 0;
-  background: linear-gradient(to bottom, var(--bg), transparent);
-}
-.ticker-strip::after {
-  bottom: 0;
-  background: linear-gradient(to top, var(--bg), transparent);
+  contain: layout paint;
 }
 
 .dual-ticker[data-pause-on-hover="true"] .ticker-strip {
@@ -1526,6 +1496,7 @@ body > .dual-ticker[data-mode="spine"] {
   will-change: transform;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  text-rendering: optimizeSpeed;
   --ticker-shift: 50%;
 }
 
@@ -1668,7 +1639,6 @@ body > .dual-ticker[data-mode="spine"] {
     align-items: stretch;
     background: var(--bg);
     border: 0;
-    border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     pointer-events: none !important;
     touch-action: pan-y;
@@ -1687,33 +1657,10 @@ body > .dual-ticker[data-mode="spine"] {
     border: 0;
     pointer-events: none !important;
   }
-  .dual-ticker[data-mode="edge-left"] .ticker-strip::before,
-  .dual-ticker[data-mode="edge-right"] .ticker-strip::before,
-  .dual-ticker[data-mode="edge"] .ticker-strip::before {
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: auto;
-    width: var(--ticker-fade);
-    height: auto;
-    background: linear-gradient(to right, var(--bg), transparent);
-  }
-  .dual-ticker[data-mode="edge-left"] .ticker-strip::after,
-  .dual-ticker[data-mode="edge-right"] .ticker-strip::after,
-  .dual-ticker[data-mode="edge"] .ticker-strip::after {
-    top: 0;
-    bottom: 0;
-    right: 0;
-    left: auto;
-    width: var(--ticker-fade);
-    height: auto;
-    background: linear-gradient(to left, var(--bg), transparent);
-  }
   .dual-ticker[data-mode="edge-left"] .ticker-strip--left,
   .dual-ticker[data-mode="edge-right"] .ticker-strip--left,
   .dual-ticker[data-mode="edge"] .ticker-strip--left {
-    border-right: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+    border: 0;
   }
   .dual-ticker[data-mode="edge-left"] .ticker-track,
   .dual-ticker[data-mode="edge-right"] .ticker-track,
