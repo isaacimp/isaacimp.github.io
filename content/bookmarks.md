@@ -4,7 +4,7 @@ description: Things I've read, watched, and saved.
 ---
 Things I've read, watched, enjoyed, and saved — I keep them here so people can see what I've liked, and so that I can go back to them anytime. It's also a way to reduce the number of tabs cluttering my browser.
 
-- [David Deutch Resources](https://karlconjecture.com/references/david-deutsch/) <small>website</small>
+- [David Deutch Resources](https://karlconjecture.com/references/david-deutsch/) - Karl Conjecture <small>website</small>
 - [cool website with lots of interesting things to read](https://jamierubin.net) — Jamie Rubin -- Personal Site <small>website</small>
 - ["Good Foods" from: Anabology at longestlevers.com](https://longestlevers.com/anabology-top/good-foods.html) <small>website</small>
 - [You and Your Research -- Richard Hamming](https://homepages.inf.ed.ac.uk/wadler/papers/firbush/hamming.pdf) — Talk by Richard Hamming <small>article</small>
