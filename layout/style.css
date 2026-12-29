@@ -288,13 +288,15 @@ a.brand:hover { color: var(--accent); }
   transform: scale(1);
 }
 
-/* Exact points on ellipse cx=366, cy=196, rx=266, ry=152 in 732x340 */
-.orbit-planet.p-0 { --x: 14.74%; --y: 68.47%; --tx: 34px; --ty: -8px; --d: 0ms; }
-.orbit-planet.p-1 { --x: 16.80%; --y: 39.47%; --tx: 30px; --ty: 14px; --d: 35ms; }
-.orbit-planet.p-2 { --x: 32.94%; --y: 18.18%; --tx: 16px; --ty: 24px; --d: 70ms; }
-.orbit-planet.p-3 { --x: 67.06%; --y: 18.18%; --tx: -16px; --ty: 24px; --d: 105ms; }
-.orbit-planet.p-4 { --x: 83.20%; --y: 39.47%; --tx: -30px; --ty: 14px; --d: 140ms; }
-.orbit-planet.p-5 { --x: 85.26%; --y: 68.47%; --tx: -34px; --ty: -8px; --d: 175ms; }
+/* Exact symmetric points on ellipse cx=366, cy=196, rx=266, ry=152 in 732x340 (4 west, 4 east) */
+.orbit-planet.p-0 { --x: 15.07%; --y: 69.97%; --tx: 34px; --ty: -8px; --d: 0ms; }
+.orbit-planet.p-1 { --x: 14.21%; --y: 49.88%; --tx: 32px; --ty: 4px; --d: 30ms; }
+.orbit-planet.p-2 { --x: 20.98%; --y: 30.74%; --tx: 24px; --ty: 16px; --d: 60ms; }
+.orbit-planet.p-3 { --x: 34.07%; --y: 17.47%; --tx: 14px; --ty: 24px; --d: 90ms; }
+.orbit-planet.p-4 { --x: 65.93%; --y: 17.47%; --tx: -14px; --ty: 24px; --d: 120ms; }
+.orbit-planet.p-5 { --x: 79.02%; --y: 30.74%; --tx: -24px; --ty: 16px; --d: 150ms; }
+.orbit-planet.p-6 { --x: 85.79%; --y: 49.88%; --tx: -32px; --ty: 4px; --d: 180ms; }
+.orbit-planet.p-7 { --x: 84.93%; --y: 69.97%; --tx: -34px; --ty: -8px; --d: 210ms; }
 
 .plate-wrap {
   position: relative;

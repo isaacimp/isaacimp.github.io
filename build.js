@@ -403,7 +403,11 @@ ${inner}
       lemniscate: LEMNISCATE,
       host: esc(host(site.url)),
       location: site.location ? ` · ${esc(site.location)}` : '',
-      orbitNav: site.nav.slice(0, 6).map((item, i) => `<a class="orbit-planet p-${i}${i < 3 ? ' is-west' : ' is-east'}" href="${item.path}"><span class="p-dot" aria-hidden="true"></span><span class="p-label">${esc(item.label)}</span></a>`).join('\n      '),
+      orbitNav: (() => {
+        const items = site.nav.slice(0, 8);
+        const half = Math.ceil(items.length / 2);
+        return items.map((item, i) => `<a class="orbit-planet p-${i}${i < half ? ' is-west' : ' is-east'}" href="${item.path}"><span class="p-dot" aria-hidden="true"></span><span class="p-label">${esc(item.label)}</span></a>`).join('\n      ');
+      })(),
       domeStars: DOME_STARS,
       title: esc(homeSrc.data.title || site.author),
       bio: render(homeSrc.body),
@@ -564,7 +568,7 @@ ${heroChapters}
 
   add('/site.html', shell({
     title: `Index — ${site.name}`, description: `Index page for ${site.name}.`, path: '/site.html', here: '/site.html',
-    body: `<h1>Index</h1>\n<ul class="tree">\n${branch('Home', '/')}\n${branch('Now', '/now/', nowDocs.map(d => [formatDate(d.date), `/now/#${d.slug}`]), 'inline')}\n${branch('Projects', '/projects/', projects.map(d => [d.title, d.path]))}\n${branch('Writing', '/writing/', writing.map(d => [d.title, d.path]))}\n${branch('Reading', '/reading/')}\n${branch('Archive', '/archive/', [...archivedProjects, ...archivedWriting, ...archivedPages].map(d => [d.title, d.path]))}\n${activePages.map(d => branch(d.title, d.path)).join('\n')}\n${branch('Tags', '/tags/', tags.map(g => [g.tag, `/tags/#${slugify(g.tag)}`]), 'inline')}\n${branch('Feed', '/feed.xml')}\n${branch('Elsewhere', '', [...site.links.map(l => [l.label, l.url]), ['Email', `mailto:${site.email}`]])}\n</ul>`
+    body: `<h1>Index</h1>\n<ul class="tree">\n${branch('Home', '/')}\n${branch('Now', '/now/', nowDocs.map(d => [formatDate(d.date), `/now/#${d.slug}`]), 'inline')}\n${branch('Projects', '/projects/', projects.map(d => [d.title, d.path]))}\n${branch('Writing', '/writing/', writing.map(d => [d.title, d.path]))}\n${branch('Reading', '/reading/')}\n${branch('Heroes', '/heroes.html')}\n${branch('Health', '/health/')}\n${branch('Archive', '/archive/', [...archivedProjects, ...archivedWriting, ...archivedPages].map(d => [d.title, d.path]))}\n${activePages.map(d => branch(d.title, d.path)).join('\n')}\n${branch('Tags', '/tags/', tags.map(g => [g.tag, `/tags/#${slugify(g.tag)}`]), 'inline')}\n${branch('Feed', '/feed.xml')}\n${branch('Elsewhere', '', [...site.links.map(l => [l.label, l.url]), ['Email', `mailto:${site.email}`]])}\n</ul>`
   }));
 
   add('/tags/', shell({

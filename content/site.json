@@ -11,10 +11,6 @@
       "path": "/now/"
     },
     {
-      "label": "Health",
-      "path": "/health/"
-    },
-    {
       "label": "Projects",
       "path": "/projects/"
     },
@@ -25,6 +21,14 @@
     {
       "label": "Reading",
       "path": "/reading/"
+    },
+    {
+      "label": "Heroes",
+      "path": "/heroes.html"
+    },
+    {
+      "label": "Health",
+      "path": "/health/"
     },
     {
       "label": "Uses",

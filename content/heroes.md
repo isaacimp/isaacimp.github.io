@@ -1,7 +1,6 @@
 ---
 title: Intellectual Heroes
 description: People whose ideas shaped how I think about nature, knowledge, progress, the universe, and our place in it.
-unlisted: true
 ---
 
 Thinkers I admire.
