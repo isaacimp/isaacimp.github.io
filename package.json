@@ -5,7 +5,8 @@
   "description": "isaacmp.xyz: markdown in content/ + html in layout/ built into dist/ by build.js",
   "scripts": {
     "build": "node build.js",
-    "dev": "node build.js --dev"
+    "dev": "node build.js --dev",
+    "studio": "python3 hero-studio.py --open"
   },
   "author": "",
   "license": "ISC",

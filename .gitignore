@@ -4,3 +4,4 @@ dist/
 layout-shots/
 .DS_Store
 content/in-progress/
+__pycache__/
