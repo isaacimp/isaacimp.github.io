@@ -533,7 +533,6 @@
           group1.style.height = `${exactPx}px`;
           group2.style.height = `${exactPx}px`;
         }
-        track.style.setProperty('--ticker-shift', `${exactPx}px`);
         track.style.animationDuration = `${(exactPx / cfg.speedPxPerSec).toFixed(3)}s`;
       }
       return { repeats, exactPx };
