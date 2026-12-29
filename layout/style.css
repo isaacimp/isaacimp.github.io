@@ -1388,8 +1388,7 @@ body.is-wiki main.wiki-main {
    INTELLECTUAL HEROES (/heroes.html) — FOLDING BOLD POSTER DECK
    ========================================== */
 html:has(body.is-heroes) {
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+  scroll-snap-type: y proximity;
 }
 
 body.is-heroes {
@@ -1484,7 +1483,6 @@ body.is-heroes main {
 .hero-snap-stop {
   height: 100vh;
   scroll-snap-align: start;
-  scroll-snap-stop: always;
 }
 
 .hero-card {
@@ -1548,11 +1546,12 @@ body.is-heroes main {
 .hero-chapter {
   display: flex;
   align-items: center;
-  padding: 5rem clamp(2.75rem, 5.5vw, 6.25rem) 4rem clamp(1.5rem, 4.5vw, 5.25rem);
+  padding: clamp(4.25rem, 6.5vh, 5.25rem) clamp(2.75rem, 5.5vw, 6.25rem) 3.5rem clamp(1.5rem, 4.5vw, 5.25rem);
   background: var(--h-bg, #f6be00);
   color: var(--h-ink, #111111);
-  overflow: hidden;
-  box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.26);
+  overflow-x: clip;
+  overflow-y: clip;
+  box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.24);
 }
 
 .hero-bg-num {
@@ -1572,61 +1571,31 @@ body.is-heroes main {
   left: clamp(1rem, 3vw, 3.5rem);
 }
 
-.heroes-lead h1,
-.heroes-intro,
-.heroes-index {
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.heroes-lead.is-under h1,
-.heroes-lead.is-under .heroes-intro,
-.heroes-lead.is-under .heroes-index {
-  transform: scale(0.95) translate3d(0, -18px, 0);
-  opacity: 0.35;
-}
-
 .hero-stage {
   position: relative;
   z-index: 1;
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  gap: 2rem clamp(2.5rem, 5vw, 5.5rem);
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  gap: 2rem clamp(2.25rem, 4.5vw, 5rem);
   align-items: center;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.hero-chapter.is-under .hero-stage {
-  transform: scale(0.94) translate3d(0, -24px, 0);
-  opacity: 0.35;
 }
 .hero-chapter[data-side="right"] .hero-stage {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
 }
 .hero-chapter[data-side="right"] .hero-figure { order: 2; }
 .hero-chapter[data-side="right"] .hero-copy { order: 1; }
 
-/* Towering Detailed Graphic SVG Face — folds/glides smoothly into place at 120fps */
+/* Towering Graphic SVG Face — always crisp and immediately visible as each poster folds up */
 .hero-figure {
   display: flex;
   justify-content: center;
   align-items: center;
-  opacity: 0;
-  transform: translate3d(-64px, 28px, 0) scale(0.92);
-  transition:
-    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, opacity;
-}
-.hero-chapter[data-side="right"] .hero-figure {
-  transform: translate3d(64px, 28px, 0) scale(0.92);
-}
-.hero-chapter.is-in .hero-figure {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .hero-art {
   display: block;
-  width: min(54vw, 88vh, 52rem);
+  width: min(48vw, 78vh, 46rem);
   max-width: 100%;
   height: auto;
   user-select: none;
@@ -1635,57 +1604,28 @@ body.is-heroes main {
 
 /* Monumental Bold Solid Typography */
 .hero-copy {
-  max-width: 48rem;
+  max-width: 46rem;
 }
 
 .hero-num-tag {
-  margin: 0 0 0.6rem;
-  font: 900 clamp(1rem, 1.6vw, 1.35rem)/1 var(--ui);
+  margin: 0 0 0.5rem;
+  font: 900 clamp(0.95rem, 1.4vw, 1.25rem)/1 var(--ui);
   letter-spacing: 0.06em;
   color: var(--h-acc, #183be0);
-  opacity: 0;
-  transform: translate3d(0, 20px, 0);
-  transition:
-    opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.04s,
-    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.04s;
-}
-.hero-chapter.is-in .hero-num-tag {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
 }
 
 .hero-name {
-  margin: 0 0 clamp(1.25rem, 2.4vw, 2.15rem);
-  font: 900 clamp(2.8rem, 7.2vw, 7.8rem)/0.84 var(--hero-display);
+  margin: 0 0 clamp(1rem, 2vw, 1.75rem);
+  font: 900 clamp(2.6rem, 6.2vw, 6.6rem)/0.85 var(--hero-display);
   letter-spacing: -0.05em;
   text-transform: uppercase;
   color: var(--h-ink, #111111);
-  opacity: 0;
-  transform: translate3d(0, 44px, 0);
-  transition:
-    opacity 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.08s,
-    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
-  will-change: transform, opacity;
-}
-.hero-chapter.is-in .hero-name {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
 }
 
 .hero-prose {
-  font: 700 clamp(1.32rem, 2vw, 1.95rem)/1.32 var(--hero-display);
-  letter-spacing: -0.02em;
+  font: 700 clamp(1.1rem, 1.42vw, 1.48rem)/1.42 var(--hero-display);
+  letter-spacing: -0.015em;
   color: var(--h-ink, #111111);
-  opacity: 0;
-  transform: translate3d(0, 32px, 0);
-  transition:
-    opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
-    transform 0.74s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
-  will-change: transform, opacity;
-}
-.hero-chapter.is-in .hero-prose {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
 }
 .hero-prose p { margin: 0 0 1em; }
 .hero-prose p:last-child { margin-bottom: 0; }
