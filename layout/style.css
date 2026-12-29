@@ -1383,6 +1383,347 @@ body.is-wiki main.wiki-main {
 }
 
 /* ==========================================
+   INTELLECTUAL HEROES (/heroes.html) — FOLDING BOLD POSTER DECK
+   ========================================== */
+html:has(body.is-heroes) {
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+
+body.is-heroes {
+  --hero-display: "Helvetica Neue", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  background: #111111;
+}
+body.is-heroes .dual-ticker { display: none !important; }
+
+body.is-heroes header.bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-width: none;
+  padding: 1rem clamp(1.25rem, 3.5vw, 3.5rem);
+  border-bottom: 0;
+  background: transparent;
+  color: #fffdf6;
+  mix-blend-mode: difference;
+}
+body.is-heroes header.bar a,
+body.is-heroes header.bar .brand,
+body.is-heroes header.bar .plate-toggle,
+body.is-heroes header.bar .dn-day,
+body.is-heroes header.bar .dn-night {
+  color: #fffdf6 !important;
+}
+body.is-heroes footer.bar {
+  position: relative;
+  z-index: 30;
+  max-width: none;
+  margin-top: 0;
+  padding: 1.4rem clamp(1.5rem, 4vw, 4rem) 1.8rem;
+  background: #111111;
+  color: #fffdf6;
+  border-top: 0;
+  scroll-snap-align: end;
+}
+body.is-heroes footer.bar a { color: #fffdf6; opacity: 0.78; }
+body.is-heroes footer.bar a:hover { opacity: 1; color: #ffd84d; }
+
+body.is-heroes main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Minimal chapter rail (fixed right edge, auto-inverts over every color slab) */
+.hero-rail {
+  position: fixed;
+  right: clamp(0.85rem, 1.8vw, 1.75rem);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  mix-blend-mode: difference;
+}
+.hero-rail a {
+  font: 700 0.72rem/1 var(--ui);
+  color: #fffdf6;
+  opacity: 0.42;
+  text-decoration: none;
+  padding: 0.25rem 0.2rem;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  font-variant-numeric: tabular-nums;
+}
+.hero-rail a:hover,
+.hero-rail a.is-active {
+  opacity: 1;
+  transform: scale(1.22);
+}
+
+/* Sticky Folding Poster Deck — non-sticky snap track guarantees flawless up & down scrolling */
+.heroes-deck {
+  position: relative;
+}
+
+.hero-snap-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-snap-stop {
+  height: 100vh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.hero-card {
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: clip;
+}
+
+.heroes-lead {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 5.5rem clamp(2.25rem, 5.5vw, 5.75rem) 4rem clamp(1.5rem, 5vw, 5.5rem);
+  background: #111111;
+  color: #fffdf6;
+}
+.heroes-lead h1 {
+  margin: 0 0 1.35rem;
+  font: 900 clamp(2.35rem, 10vw, 11rem)/0.84 var(--hero-display);
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+  color: #fffdf6;
+}
+.heroes-intro {
+  max-width: 30ch;
+  font: 700 clamp(1.4rem, 2.5vw, 2.35rem)/1.25 var(--hero-display);
+  letter-spacing: -0.025em;
+  color: #f6be00;
+}
+.heroes-intro p { margin: 0; }
+
+.heroes-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 2.75rem;
+  margin-top: 3rem;
+  font: 800 clamp(1rem, 1.35vw, 1.25rem)/1.2 var(--hero-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.heroes-index a {
+  color: #fffdf6;
+  text-decoration: none;
+  border-bottom: 4px solid #f6be00;
+  padding-bottom: 0.22rem;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+.heroes-index a:hover {
+  color: #f6be00;
+  border-color: #fffdf6;
+}
+.hero-idx-num {
+  margin-right: 0.5rem;
+  color: #f6be00;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Full-Bleed Solid Color Folding Chapters */
+.hero-chapter {
+  display: flex;
+  align-items: center;
+  padding: 5rem clamp(2.75rem, 5.5vw, 6.25rem) 4rem clamp(1.5rem, 4.5vw, 5.25rem);
+  background: var(--h-bg, #f6be00);
+  color: var(--h-ink, #111111);
+  overflow: hidden;
+  box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.26);
+}
+
+.hero-bg-num {
+  position: absolute;
+  right: clamp(1rem, 3vw, 3.5rem);
+  bottom: -0.14em;
+  font: 900 clamp(12rem, 32vw, 30rem)/0.8 var(--hero-display);
+  letter-spacing: -0.06em;
+  color: var(--h-ink, #111111);
+  opacity: 0.07;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+.hero-chapter[data-side="right"] .hero-bg-num {
+  right: auto;
+  left: clamp(1rem, 3vw, 3.5rem);
+}
+
+.heroes-lead h1,
+.heroes-intro,
+.heroes-index {
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.heroes-lead.is-under h1,
+.heroes-lead.is-under .heroes-intro,
+.heroes-lead.is-under .heroes-index {
+  transform: scale(0.95) translate3d(0, -18px, 0);
+  opacity: 0.35;
+}
+
+.hero-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 2rem clamp(2.5rem, 5vw, 5.5rem);
+  align-items: center;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero-chapter.is-under .hero-stage {
+  transform: scale(0.94) translate3d(0, -24px, 0);
+  opacity: 0.35;
+}
+.hero-chapter[data-side="right"] .hero-stage {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+}
+.hero-chapter[data-side="right"] .hero-figure { order: 2; }
+.hero-chapter[data-side="right"] .hero-copy { order: 1; }
+
+/* Towering Detailed Graphic SVG Face — folds/glides smoothly into place at 120fps */
+.hero-figure {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  transform: translate3d(-64px, 28px, 0) scale(0.92);
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+.hero-chapter[data-side="right"] .hero-figure {
+  transform: translate3d(64px, 28px, 0) scale(0.92);
+}
+.hero-chapter.is-in .hero-figure {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.hero-art {
+  display: block;
+  width: min(54vw, 88vh, 52rem);
+  max-width: 100%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Monumental Bold Solid Typography */
+.hero-copy {
+  max-width: 48rem;
+}
+
+.hero-num-tag {
+  margin: 0 0 0.6rem;
+  font: 900 clamp(1rem, 1.6vw, 1.35rem)/1 var(--ui);
+  letter-spacing: 0.06em;
+  color: var(--h-acc, #183be0);
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.04s,
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.04s;
+}
+.hero-chapter.is-in .hero-num-tag {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.hero-name {
+  margin: 0 0 clamp(1.25rem, 2.4vw, 2.15rem);
+  font: 900 clamp(2.8rem, 7.2vw, 7.8rem)/0.84 var(--hero-display);
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  color: var(--h-ink, #111111);
+  opacity: 0;
+  transform: translate3d(0, 44px, 0);
+  transition:
+    opacity 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.08s,
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
+  will-change: transform, opacity;
+}
+.hero-chapter.is-in .hero-name {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.hero-prose {
+  font: 700 clamp(1.32rem, 2vw, 1.95rem)/1.32 var(--hero-display);
+  letter-spacing: -0.02em;
+  color: var(--h-ink, #111111);
+  opacity: 0;
+  transform: translate3d(0, 32px, 0);
+  transition:
+    opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+    transform 0.74s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
+  will-change: transform, opacity;
+}
+.hero-chapter.is-in .hero-prose {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.hero-prose p { margin: 0 0 1em; }
+.hero-prose p:last-child { margin-bottom: 0; }
+.hero-prose em {
+  font-style: italic;
+  text-decoration: underline var(--h-acc, #183be0) 4px;
+  text-underline-offset: 0.14em;
+}
+
+@media (max-width: 52rem) {
+  html:has(body.is-heroes) { scroll-snap-type: none; }
+  body.is-heroes header.bar {
+    position: relative;
+    background: #111111;
+    mix-blend-mode: normal;
+  }
+  .hero-rail, .hero-snap-track { display: none; }
+  .hero-card { position: relative; top: auto; }
+  .heroes-lead { min-height: 78vh; padding: 3rem 1.5rem 3.5rem; }
+  .hero-chapter { min-height: auto; padding: 3.5rem 1.5rem 4rem; }
+  .hero-stage,
+  .hero-chapter[data-side="right"] .hero-stage {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .hero-chapter[data-side="right"] .hero-figure { order: 0; }
+  .hero-chapter[data-side="right"] .hero-copy { order: 0; }
+  .hero-art { width: min(88vw, 28rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.is-heroes) { scroll-behavior: auto; scroll-snap-type: none; }
+  .hero-figure, .hero-num-tag, .hero-name, .hero-prose {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================
    OPPOSING DUAL TICKER (ISOLATED RETINA CANVAS)
    ========================================== */
 .sr-only {

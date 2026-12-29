@@ -139,6 +139,47 @@ function parseNowLog(body) {
   return { intro: introLines.join('\n').trim(), entries };
 }
 
+function loadHeroSvg(artKey) {
+  const safe = String(artKey || '').replace(/[^a-z0-9_-]/gi, '');
+  if (!safe) return '';
+  const file = path.join(contentDir, 'img', 'heroes', `${safe}.svg`);
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : '';
+}
+
+function parseHeroes(body) {
+  const introLines = [], entries = [];
+  let current = null, inMeta = false;
+  const finish = () => {
+    if (!current) return;
+    entries.push({
+      name: current.name,
+      slug: slugify(current.name),
+      meta: current.meta,
+      body: current.lines.join('\n').trim()
+    });
+  };
+  for (const line of body.split(/\r?\n/)) {
+    const match = line.match(/^##\s+(.+?)\s*$/);
+    if (match) {
+      finish();
+      current = { name: match[1].trim(), meta: {}, lines: [] };
+      inMeta = true;
+    } else if (current) {
+      if (inMeta) {
+        const kv = line.match(/^(art|bg|ink|accent|dates|role|image|quote|caption):\s*(.+)$/i);
+        if (kv) { current.meta[kv[1].toLowerCase()] = kv[2].trim(); continue; }
+        if (!line.trim()) { inMeta = false; continue; }
+        inMeta = false;
+      }
+      current.lines.push(line);
+    } else {
+      introLines.push(line);
+    }
+  }
+  finish();
+  return { intro: introLines.join('\n').trim(), entries };
+}
+
 const readFile = file => (fs.existsSync(file) ? parseFile(fs.readFileSync(file, 'utf8')) : { data: {}, body: '' });
 const readLayout = name => fs.readFileSync(path.join(layoutDir, name), 'utf8');
 const writeFile = (file, content) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content); };
@@ -227,7 +268,9 @@ addEventListener('scroll',hideTip,{passive:true});addEventListener('resize',hide
 
   const wikiScript = `addEventListener('DOMContentLoaded',()=>{const inp=document.getElementById('wiki-search'),box=document.getElementById('wiki-search-results'),tog=document.getElementById('wiki-rail-toggle'),body=document.getElementById('wiki-rail-body');if(tog&&body){tog.addEventListener('click',()=>{const open=body.classList.toggle('is-open');tog.setAttribute('aria-expanded',String(open));tog.textContent=open?'Index ▴':'Index ▾'})}if(!inp||!box)return;let idx=null,active=-1,hits=[];const load=async()=>{if(idx)return idx;try{idx=await fetch('/health/search.json').then(r=>r.json())}catch{idx=[]}return idx};const escH=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const render=(list)=>{hits=list;active=list.length?0:-1;if(!inp.value.trim()){box.hidden=true;box.innerHTML='';return}box.hidden=false;if(!list.length){box.innerHTML='<div class="ws-empty">No matching entries</div>';return}box.innerHTML=list.slice(0,8).map((x,i)=>'<a class="ws-hit'+(i===0?' is-active':'')+'" href="'+x.path+'" role="option"><span class="ws-title">'+escH(x.title)+'</span><span class="ws-cat">'+escH(x.category)+'</span>'+(x.summary?'<span class="ws-sum">'+escH(x.summary)+'</span>':'')+'</a>').join('')};inp.addEventListener('focus',load);inp.addEventListener('input',async()=>{const q=inp.value.trim().toLowerCase();if(!q){render([]);return}const data=await load();const words=q.split(/\\s+/);const res=data.filter(x=>{const hay=[x.title,x.category,x.summary,x.protocol,...(x.aliases||[]),...(x.headings||[])].join(' ').toLowerCase();return words.every(w=>hay.includes(w))});res.sort((a,b)=>(b.title.toLowerCase().includes(q)?1:0)-(a.title.toLowerCase().includes(q)?1:0));render(res)});inp.addEventListener('keydown',e=>{if(e.key==='Escape'){inp.value='';render([]);inp.blur();return}if(!hits.length)return;if(e.key==='ArrowDown'){e.preventDefault();active=(active+1)%Math.min(hits.length,8)}else if(e.key==='ArrowUp'){e.preventDefault();active=(active-1+Math.min(hits.length,8))%Math.min(hits.length,8)}else if(e.key==='Enter'&&active>=0){e.preventDefault();location.href=hits[active].path;return}else return;box.querySelectorAll('.ws-hit').forEach((el,i)=>el.classList.toggle('is-active',i===active))});document.addEventListener('click',e=>{if(!e.target.closest('.wiki-search-wrap')){box.hidden=true}});document.addEventListener('keydown',e=>{const a=document.activeElement;if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!a?.isContentEditable&&!/INPUT|TEXTAREA|SELECT/.test(a?.tagName||'')){e.preventDefault();inp.focus();inp.select()}})});`;
 
-  const shell = ({ title, description, path: urlPath, robots, here, landing, wiki, sidebar, ogType = 'website', canonical = true, body }) => {
+  const heroesScript = `addEventListener('DOMContentLoaded',()=>{const cards=[...document.querySelectorAll('.hero-card')];const stops=[...document.querySelectorAll('.hero-snap-stop')];if(!cards.length)return;const dots=[...document.querySelectorAll('.hero-rail a')];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let tops=[],cur=-1,raf=0;const measure=()=>{const deck=document.querySelector('.heroes-deck');let y=deck?deck.offsetTop:0;tops=cards.map((c,i)=>{const t=y,h=c.offsetHeight;if(stops[i])stops[i].style.height=h+'px';y+=h;return t})};const sync=()=>{raf=0;const probe=scrollY+(innerHeight||900)*0.42;let idx=0;for(let i=0;i<tops.length;i++){if(probe>=tops[i])idx=i}if(idx===cur)return;cur=idx;cards.forEach((c,i)=>{c.classList.toggle('is-in',i===idx||reduced);c.classList.toggle('is-under',!reduced&&i<idx)});const id=cards[idx]?.dataset.hero;if(id)dots.forEach(a=>a.classList.toggle('is-active',a.getAttribute('href')==='#'+id))};const onScroll=()=>{if(!raf)raf=requestAnimationFrame(sync)};const jumpTo=i=>{measure();const k=Math.max(0,Math.min(cards.length-1,i));window.scrollTo({top:tops[k],behavior:reduced?'auto':'smooth'});const id=cards[k]?.dataset.hero;if(id&&history.replaceState)history.replaceState(null,'','#'+id)};measure();sync();addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',()=>{measure();sync()});if(location.hash){const i=cards.findIndex(c=>'#'+c.dataset.hero===location.hash);if(i>0)requestAnimationFrame(()=>window.scrollTo({top:tops[i],behavior:'auto'}))}document.querySelectorAll('.heroes-index a[href^="#"],.hero-rail a[href^="#"]').forEach(a=>{a.addEventListener('click',e=>{const i=cards.findIndex(c=>'#'+c.dataset.hero===a.getAttribute('href'));if(i<0)return;e.preventDefault();jumpTo(i)})});document.addEventListener('keydown',e=>{const a=document.activeElement;if(a?.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(a?.tagName||'')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowDown'||e.key==='j'){e.preventDefault();jumpTo((cur<0?0:cur)+1)}else if(e.key==='ArrowUp'||e.key==='k'){e.preventDefault();jumpTo((cur<0?0:cur)-1)}})});`;
+
+  const shell = ({ title, description, path: urlPath, robots, here, landing, wiki, heroes, sidebar, ogType = 'website', canonical = true, body }) => {
     const hasTerms = body.includes('class="term"');
     const ogBlock = canonical ? `<link rel="canonical" href="${site.url}${urlPath}">
 <meta property="og:site_name" content="${esc(site.author)}">
@@ -245,7 +288,7 @@ ${description ? `<meta property="og:description" content="${esc(description)}">\
       : wiki
         ? fill(wikiTpl, { lemniscate: LEMNISCATE, siteName: esc(site.name), nav: navHtml, sidebar: sidebar || '', body, email: esc(site.email) })
         : fill(subpageTpl, { lemniscate: LEMNISCATE, siteName: esc(site.name), nav: navHtml, body, email: esc(site.email) });
-    const bodyCls = landing ? ' class="is-home"' : wiki ? ' class="is-wiki"' : '';
+    const bodyCls = landing ? ' class="is-home"' : wiki ? ' class="is-wiki"' : heroes ? ' class="is-heroes"' : '';
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -254,7 +297,7 @@ ${description ? `<meta property="og:description" content="${esc(description)}">\
 <title>${esc(title)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">\n` : ''}${robots ? `<meta name="robots" content="${esc(robots)}">\n` : ''}${ogBlock}<meta name="color-scheme" content="light dark">
 <script>
-${themeScript}${hasTerms ? `\n${tipScript}` : ''}${wiki ? `\n${wikiScript}` : ''}
+${themeScript}${hasTerms ? `\n${tipScript}` : ''}${wiki ? `\n${wikiScript}` : ''}${heroes ? `\n${heroesScript}` : ''}
 </script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(site.name)}" href="/feed.xml">
@@ -319,7 +362,7 @@ ${inner}
   };
 
   const homeSrc = readFile(path.join(contentDir, 'index.md'));
-  const pages = readFolder(contentDir, ['now.md']).reduce((acc, src) => {
+  const pages = readFolder(contentDir, ['now.md', 'heroes.md']).reduce((acc, src) => {
     if (!src.data.title) { errors.push(`${path.relative(root, src.file)}: missing title`); return acc; }
     acc.push({ title: src.data.title, description: src.data.description, robots: src.data.robots, unlisted: Boolean(src.data.unlisted), archived: Boolean(src.data.archived), path: `/${src.slug}.html`, html: addHeadingIds(render(src.body)).html });
     return acc;
@@ -432,6 +475,85 @@ ${inner}
       sections: archiveSections.length ? archiveSections.join('\n') : '<p class="meta">Nothing archived yet.</p>'
     })
   }));
+
+  // Intellectual Heroes (/heroes.html) — alternating graphite-sketch scroll chapters
+  const heroesFile = path.join(contentDir, 'heroes.md');
+  if (fs.existsSync(heroesFile)) {
+    const heroesSrc = readFile(heroesFile);
+    const parsedHeroes = parseHeroes(heroesSrc.body);
+    const heroesIntroHtml = parsedHeroes.intro ? render(parsedHeroes.intro).trim() : '';
+    const heroIndexLinks = parsedHeroes.entries.map((h, i) =>
+      `<a href="#${h.slug}"><span class="hero-idx-num">${String(i + 1).padStart(2, '0')}</span>${esc(h.name)}</a>`
+    ).join('\n      ');
+
+    const heroPalettes = [
+      ['#F6BE00', '#111111', '#183BE0'],
+      ['#183BE0', '#FFFDF6', '#FFD84D'],
+      ['#E63B2E', '#FFFDF6', '#FFD84D'],
+      ['#0F7A4D', '#FFFDF6', '#F6BE00']
+    ];
+    const heroChapters = parsedHeroes.entries.map((h, i) => {
+      const side = i % 2 === 0 ? 'left' : 'right';
+      const [defBg, defInk, defAcc] = heroPalettes[i % heroPalettes.length];
+      const styleVars = `--h-bg:${esc(h.meta.bg || defBg)};--h-ink:${esc(h.meta.ink || defInk)};--h-acc:${esc(h.meta.accent || defAcc)}`;
+      const artKey = h.meta.art || h.slug;
+      let artHtml = loadHeroSvg(artKey);
+      if (!artHtml && h.meta.image) {
+        const dims = h.meta.image.startsWith('/img/') ? imageDimensions(path.join(contentDir, h.meta.image.slice(1))) : null;
+        artHtml = `<img class="hero-art" src="${esc(h.meta.image)}" alt="Portrait of ${esc(h.name)}"${dims ? ` width="${dims.width}" height="${dims.height}"` : ''} decoding="async">`;
+      }
+      const num = String(i + 1).padStart(2, '0');
+      return `<section class="hero-card hero-chapter" data-hero="${h.slug}" data-side="${side}" style="${styleVars};z-index:${i + 2}">
+  <span class="hero-bg-num" aria-hidden="true">${num}</span>
+  <div class="hero-stage">
+    <div class="hero-figure">
+      ${artHtml}
+    </div>
+    <div class="hero-copy">
+      <div class="hero-num-tag">${num}</div>
+      <h2 class="hero-name">${esc(h.name)}</h2>
+      <div class="hero-prose">
+${render(h.body)}      </div>
+    </div>
+  </div>
+</section>`;
+    }).join('\n');
+
+    const railLinks = [
+      `<a href="#heroes-cover" class="is-active" aria-label="Intro" title="Intro">00</a>`,
+      ...parsedHeroes.entries.map((h, i) => `<a href="#${h.slug}" aria-label="${esc(h.name)}" title="${esc(h.name)}">${String(i + 1).padStart(2, '0')}</a>`)
+    ].join('\n  ');
+
+    const snapStops = [
+      `<div class="hero-snap-stop" id="heroes-cover"></div>`,
+      ...parsedHeroes.entries.map(h => `<div class="hero-snap-stop" id="${h.slug}"></div>`)
+    ].join('\n  ');
+
+    const heroesBody = `<nav class="hero-rail" aria-label="Chapters">
+  ${railLinks}
+</nav>
+<div class="heroes-deck">
+<div class="hero-snap-track" aria-hidden="true">
+  ${snapStops}
+</div>
+<section class="hero-card heroes-lead is-in" data-hero="heroes-cover" style="z-index:1">
+  <h1>${esc(heroesSrc.data.title || 'Intellectual Heroes')}</h1>
+  ${heroesIntroHtml ? `<div class="heroes-intro">${heroesIntroHtml}</div>` : ''}
+  ${heroIndexLinks ? `<nav class="heroes-index" aria-label="Jump to person">\n      ${heroIndexLinks}\n  </nav>` : ''}
+</section>
+${heroChapters}
+</div>`;
+
+    add('/heroes.html', shell({
+      title: `${heroesSrc.data.title || 'Intellectual Heroes'} — ${site.name}`,
+      description: heroesSrc.data.description,
+      path: '/heroes.html',
+      here: '/heroes.html',
+      robots: heroesSrc.data.robots,
+      heroes: true,
+      body: heroesBody
+    }), heroesSrc.data.robots, Boolean(heroesSrc.data.unlisted));
+  }
 
   // Now, Index, Tags, 404, Redirect, Feed, Sitemap, CNAME, robots.txt
   add('/now/', shell({
