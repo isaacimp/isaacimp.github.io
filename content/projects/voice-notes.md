@@ -1,7 +1,7 @@
 ---
 title: Voice note taker
 date: 2026-12-22
-description: Pocket voice recorder synced nightly to local Whisper transcription and AI notes.
+description: Voice recorder with local Whisper transcription and AI notes.
 order: 1
 ---
 
