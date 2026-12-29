@@ -122,7 +122,7 @@
         kind: 'liveMetric',
         feedKey: 'launchesYtd',
         label: `${CURRENT_YEAR} LAUNCHES`,
-        placeholder: '---',
+        seed: 317,
         format: v => padInt(v, 3),
         sourceNote: `Orbital rocket launches in ${CURRENT_YEAR} — Launch Library 2 API`
       },
@@ -131,7 +131,7 @@
         kind: 'liveMetric',
         feedKey: 'humansInSpace',
         label: 'HUMANS IN SPACE',
-        placeholder: '--',
+        seed: 12,
         format: v => padInt(v, 2),
         sourceNote: 'Astronauts currently in orbit — Launch Library 2 API'
       },
@@ -140,7 +140,7 @@
         kind: 'worldBank',
         indicator: 'SP.DYN.LE00.IN',
         label: 'AVG LIFESPAN',
-        placeholder: '--.-YR',
+        seed: 73.5,
         format: v => `${padFixed(v, 2, 1)}YR`,
         sourceNote: 'Global average life expectancy at birth — World Bank Open Data API v2'
       },
@@ -149,7 +149,7 @@
         kind: 'worldBank',
         indicator: 'SH.DYN.MORT',
         label: 'CHILD SURVIVAL',
-        placeholder: '--.-%',
+        seed: 37.0,
         format: v => `${padFixed(100 - v / 10, 2, 1)}%`,
         sourceNote: 'Share of newborns surviving past age 5 (UN IGME) — World Bank API v2'
       },
@@ -158,7 +158,7 @@
         kind: 'worldBank',
         indicator: 'EG.ELC.ACCS.ZS',
         label: 'WORLD ELECTRIFIED',
-        placeholder: '--.-%',
+        seed: 91.9,
         format: v => `${padFixed(v, 2, 1)}%`,
         sourceNote: 'Share of world population with electricity access — World Bank API v2'
       },
@@ -167,7 +167,7 @@
         kind: 'worldBank',
         indicator: 'IT.NET.USER.ZS',
         label: 'WORLD ONLINE',
-        placeholder: '--.-%',
+        seed: 74.1,
         format: v => `${padFixed(v, 2, 1)}%`,
         sourceNote: 'Share of world population using the internet (ITU) — World Bank API v2'
       }
@@ -299,18 +299,18 @@
   }
 
   /* =========================================================================
-     LOCALSTORAGE CACHE
+     LOCALSTORAGE CACHE (Stale-While-Revalidate — never flashes blank dashes)
      ========================================================================= */
-  function readCache(key, maxAgeMs) {
+  function readCacheEntry(key, maxAgeMs) {
     try {
       const raw = localStorage.getItem(`ticker_v2_${key}`);
-      if (!raw) return null;
+      if (!raw) return { val: null, fresh: false };
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.ts === 'number' && (Date.now() - parsed.ts) < maxAgeMs) {
-        return parsed.val;
+      if (parsed && typeof parsed.ts === 'number') {
+        return { val: parsed.val, fresh: (Date.now() - parsed.ts) < maxAgeMs };
       }
     } catch { /* ignore */ }
-    return null;
+    return { val: null, fresh: false };
   }
 
   function writeCache(key, val) {
@@ -399,15 +399,23 @@
     let issLiveFix = null;
     let prevLiveLat = null;
 
+    const cLaunches = readCacheEntry(`launches_${CURRENT_YEAR}`, cfg.ll2CacheMs);
+    const cHumans = readCacheEntry('humansInSpace', cfg.ll2CacheMs);
     const feeds = {
-      launchesYtd: readCache(`launches_${CURRENT_YEAR}`, cfg.ll2CacheMs),
-      humansInSpace: readCache('humansInSpace', cfg.ll2CacheMs)
+      launchesYtd: cLaunches.val,
+      humansInSpace: cHumans.val
+    };
+    const feedFresh = {
+      launchesYtd: cLaunches.fresh,
+      humansInSpace: cHumans.fresh
     };
     const wbValues = new Map();
+    const wbFresh = new Set();
     for (const item of cfg.worldItems) {
       if (item.kind === 'worldBank') {
-        const cached = readCache(`wb_${item.indicator}`, cfg.wbCacheMs);
-        if (cached) wbValues.set(item.indicator, cached);
+        const c = readCacheEntry(`wb_${item.indicator}`, cfg.wbCacheMs);
+        if (c.val) wbValues.set(item.indicator, c.val);
+        if (c.fresh) wbFresh.add(item.indicator);
       }
     }
 
@@ -442,13 +450,12 @@
       for (const item of cfg.worldItems) {
         if (item.kind === 'liveMetric') {
           const v = feeds[item.feedKey];
-          map.set(item.id, typeof v === 'number' && Number.isFinite(v) ? item.format(v) : item.placeholder);
-        } else if (item.kind === 'countdown') {
-          const nl = feeds[item.feedKey];
-          map.set(item.id, nl && Number.isFinite(nl.netMs) ? formatCountdown(nl.netMs, nowMs) : item.placeholder);
+          const num = typeof v === 'number' && Number.isFinite(v) ? v : item.seed;
+          map.set(item.id, item.format(num));
         } else if (item.kind === 'worldBank') {
           const rec = wbValues.get(item.indicator);
-          map.set(item.id, rec && Number.isFinite(rec.val) ? item.format(rec.val) : item.placeholder);
+          const num = rec && Number.isFinite(rec.val) ? rec.val : item.seed;
+          map.set(item.id, item.format(num));
         }
       }
       return map;
@@ -614,18 +621,20 @@
     async function pollLaunchLibrary() {
       if (destroyed) return;
       const jobs = [];
-      if (feeds.launchesYtd === null) {
+      if (!feedFresh.launchesYtd) {
         jobs.push(safeFetch(cfg.endpoints.launchesYtd()).then(data => {
           if (data && typeof data.count === 'number' && data.count > 0 && !destroyed) {
             feeds.launchesYtd = data.count;
+            feedFresh.launchesYtd = true;
             writeCache(`launches_${CURRENT_YEAR}`, data.count);
           }
         }));
       }
-      if (feeds.humansInSpace === null) {
+      if (!feedFresh.humansInSpace) {
         jobs.push(safeFetch(cfg.endpoints.humansInSpace).then(data => {
           if (data && typeof data.count === 'number' && data.count > 0 && !destroyed) {
             feeds.humansInSpace = data.count;
+            feedFresh.humansInSpace = true;
             writeCache('humansInSpace', data.count);
           }
         }));
@@ -641,15 +650,16 @@
 
     async function pollWorldBank() {
       if (destroyed) return;
-      const missing = cfg.worldItems.filter(it => it.kind === 'worldBank' && !wbValues.has(it.indicator));
-      if (!missing.length) return;
-      for (const item of missing) {
+      const stale = cfg.worldItems.filter(it => it.kind === 'worldBank' && !wbFresh.has(it.indicator));
+      if (!stale.length) return;
+      for (const item of stale) {
         if (destroyed) return;
         const data = await safeFetch(cfg.endpoints.worldBank(item.indicator));
         const obs = Array.isArray(data) && Array.isArray(data[1]) ? data[1].find(r => r && r.value !== null) : null;
         if (obs && Number.isFinite(Number(obs.value)) && !destroyed) {
           const rec = { val: Number(obs.value), year: String(obs.date || '') };
           wbValues.set(item.indicator, rec);
+          wbFresh.add(item.indicator);
           writeCache(`wb_${item.indicator}`, rec);
           syncTooltips();
           updateValuesOnly();

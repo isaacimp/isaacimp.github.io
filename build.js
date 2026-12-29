@@ -370,8 +370,8 @@ ${inner}
         const href = doc.download ? doc.path : (doc.url || doc.path);
         const ext = !doc.download && doc.url ? ' target="_blank" rel="noopener"' : '';
         const dl = doc.download ? ` <a class="dl-tag" href="${esc(doc.download)}" download>(.dmg)</a>` : '';
-        const desc = doc.description ? `<span class="desc">— ${esc(doc.description.replace(/\.$/, ''))}</span>` : '';
-        return `<li><a href="${esc(href)}"${ext}>${esc(doc.title)}</a>${dl} ${desc}</li>`;
+        const desc = doc.description ? `<span class="desc">${esc(doc.description.replace(/\.$/, ''))}</span>` : '';
+        return `<li><span class="built-name"><a href="${esc(href)}"${ext}>${esc(doc.title)}</a>${dl}</span>${desc}</li>`;
       }).join('\n        '),
       writingCount: writing.length,
       writing: writing.map(doc => `<li><a href="${doc.path}">${esc(doc.title)}</a><span class="date">${formatMonth(doc.date)}</span></li>`).join('\n        '),
