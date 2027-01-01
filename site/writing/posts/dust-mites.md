@@ -2,6 +2,7 @@
 title: Dust mites
 date: 2026-08-19
 description: Some thoughts on dust mites and the things that helped me.
+image: /assets/img/writing/dust-mites.webp
 tags: [health]
 ---
 One of the most immediately beneficial health interventions that I have done was done by implementing a few very simple changes. For a long time I have had this problem where I wake up basically every single morning and I just feel groggy and terrible. I had this congestion in my head and my nose and it made my whole head feel full and brain foggy and it was just no good. It would also take a very long time to go away so my mornings were basically just wasted away trying to feel better. 

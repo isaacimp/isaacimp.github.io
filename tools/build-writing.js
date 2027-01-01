@@ -38,7 +38,7 @@ function parseFile(source) {
   return { data, body };
 }
 
-const pageShell = ({ title, description, urlPath, current, ogType = 'website', body }) => `<!DOCTYPE html>
+const pageShell = ({ title, description, urlPath, current, ogType = 'website', ogImage = '', body }) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -49,7 +49,7 @@ ${description ? `<meta name="description" content="${esc(description)}">\n` : ''
 <meta property="og:type" content="${ogType}">
 <meta property="og:title" content="${esc(title)}">
 ${description ? `<meta property="og:description" content="${esc(description)}">\n` : ''}<meta property="og:url" content="${SITE.url}${urlPath}">
-<meta name="color-scheme" content="light dark">
+${ogImage ? `<meta property="og:image" content="${SITE.url}${esc(ogImage)}">\n` : ''}<meta name="color-scheme" content="light dark">
 <script src="/assets/theme.js"></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(SITE.name)}" href="/feed.xml">
@@ -102,6 +102,8 @@ const posts = fs.readdirSync(postsDir)
       title: data.title,
       date: data.date,
       description: data.description || '',
+      image: data.image || '',
+      imageAlt: data.image_alt || data.title,
       unlisted: Boolean(data.unlisted),
       archived: Boolean(data.archived),
       path: `/writing/${slug}.html`,
@@ -111,17 +113,27 @@ const posts = fs.readdirSync(postsDir)
   .sort(byDate);
 
 for (const post of posts) {
+  const headerHtml = post.image
+    ? `<header class="w-header w-header-has-thumb">
+<div class="w-header-text">
+<h1>${esc(post.title)}</h1>
+<time class="w-date" datetime="${post.date}">${formatDate(post.date)}</time>
+</div>
+<img class="w-hero-thumb" src="${esc(post.image)}" width="112" height="112" alt="${esc(post.imageAlt)}" decoding="async">
+</header>`
+    : `<header class="w-header">
+<h1>${esc(post.title)}</h1>
+<time class="w-date" datetime="${post.date}">${formatDate(post.date)}</time>
+</header>`;
   const html = pageShell({
     title: `${post.title} — ${SITE.name}`,
     description: post.description,
     urlPath: post.path,
     current: 'writing',
     ogType: 'article',
+    ogImage: post.image,
     body: `<article class="w-article">
-<header class="w-header">
-<h1>${esc(post.title)}</h1>
-<time class="w-date" datetime="${post.date}">${formatDate(post.date)}</time>
-</header>
+${headerHtml}
 <div class="w-body">
 ${post.html}</div>
 </article>`
@@ -130,9 +142,10 @@ ${post.html}</div>
 }
 
 const visible = posts.filter(p => !p.unlisted && !p.archived);
-const rows = visible.map(d =>
-  `<article class="w-row"><a class="w-row-title" href="${d.path}">${esc(d.title)}</a><time class="w-row-date" datetime="${d.date}">${formatDate(d.date)}</time></article>`
-).join('\n');
+const rows = visible.map(d => {
+  const thumb = d.image ? `<img class="w-row-thumb" src="${esc(d.image)}" width="40" height="40" alt="" loading="lazy" decoding="async">` : '';
+  return `<article class="w-row${d.image ? ' w-row-has-thumb' : ''}"><a class="w-row-title" href="${d.path}">${thumb}<span>${esc(d.title)}</span></a><time class="w-row-date" datetime="${d.date}">${formatDate(d.date)}</time></article>`;
+}).join('\n');
 
 fs.writeFileSync(path.join(outDir, 'index.html'), pageShell({
   title: `Writing — ${SITE.name}`,
