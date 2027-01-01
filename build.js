@@ -301,7 +301,6 @@ ${description ? `<meta property="og:description" content="${esc(description)}">\
         : wiki
           ? ' class="is-wiki is-minimal"'
           : ' class="is-minimal"';
-    const tickerTag = landing ? '<script defer src="/ticker.js"></script>\n' : '';
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -315,7 +314,7 @@ ${themeScript}${hasTerms ? `\n${tipScript}` : ''}${wiki ? `\n${wikiScript}` : ''
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(site.name)}" href="/feed.xml">
 <style>${css}</style>
-${tickerTag}<script type="speculationrules">${specRules}</script>
+<script type="speculationrules">${specRules}</script>
 </head>
 <body id="top"${bodyCls}>
 ${inner}

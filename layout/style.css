@@ -1710,9 +1710,9 @@ body > .dual-ticker[data-mode="spine"] {
   margin: 0 auto 2.5rem;
 }
 
-/* Static CSS clearance on compact desktop/tablet (zero CLS) */
+/* Static CSS clearance on compact desktop/tablet (only when ticker is mounted) */
 @media (min-width: 44.01rem) and (max-width: 58rem) {
-  body { padding-left: 3.3rem; }
+  body.has-ticker-left { padding-left: 3.3rem; }
   body.has-ticker-right { padding-left: 0; padding-right: 3.3rem; }
   body.has-ticker-spine { padding-left: 0; padding-right: 0; }
 }
