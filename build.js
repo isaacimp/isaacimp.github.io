@@ -270,6 +270,12 @@ addEventListener('scroll',hideTip,{passive:true});addEventListener('resize',hide
 
   const heroesScript = `addEventListener('DOMContentLoaded',()=>{const cards=[...document.querySelectorAll('.hero-card')];const stops=[...document.querySelectorAll('.hero-snap-stop')];if(!cards.length)return;const dots=[...document.querySelectorAll('.hero-rail a')];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let tops=[],cur=-1,raf=0;const measure=()=>{const deck=document.querySelector('.heroes-deck'),vh=innerHeight||900,isMobile=matchMedia('(max-width: 52rem)').matches;let y=deck?deck.offsetTop:0;tops=cards.map((c,i)=>{const t=y,h=c.offsetHeight;c.style.top=isMobile?'':Math.min(0,Math.round(vh-h))+'px';if(stops[i])stops[i].style.height=h+'px';y+=h;return t})};const sync=()=>{raf=0;const probe=scrollY+(innerHeight||900)*0.45;let idx=0;for(let i=0;i<tops.length;i++){if(probe>=tops[i])idx=i}if(idx===cur)return;cur=idx;const id=cards[idx]?.dataset.hero;if(id)dots.forEach(a=>a.classList.toggle('is-active',a.getAttribute('href')==='#'+id))};const onScroll=()=>{if(!raf)raf=requestAnimationFrame(sync)};const jumpTo=i=>{measure();const k=Math.max(0,Math.min(cards.length-1,i));window.scrollTo({top:tops[k],behavior:reduced?'auto':'smooth'});const id=cards[k]?.dataset.hero;if(id&&history.replaceState)history.replaceState(null,'','#'+id)};measure();sync();addEventListener('load',()=>{measure();sync()});addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',()=>{measure();sync()});if(location.hash){const i=cards.findIndex(c=>'#'+c.dataset.hero===location.hash);if(i>0)requestAnimationFrame(()=>window.scrollTo({top:tops[i],behavior:'auto'}))}document.querySelectorAll('.heroes-index a[href^="#"],.hero-rail a[href^="#"]').forEach(a=>{a.addEventListener('click',e=>{const i=cards.findIndex(c=>'#'+c.dataset.hero===a.getAttribute('href'));if(i<0)return;e.preventDefault();jumpTo(i)})});document.addEventListener('keydown',e=>{const a=document.activeElement;if(a?.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(a?.tagName||'')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='ArrowDown'||e.key==='j'){e.preventDefault();jumpTo((cur<0?0:cur)+1)}else if(e.key==='ArrowUp'||e.key==='k'){e.preventDefault();jumpTo((cur<0?0:cur)-1)}})});`;
 
+  const minimalNavItems = [
+    { label: 'Writing', path: '/writing/' },
+    { label: 'Projects', path: '/projects/' },
+    { label: 'Reading', path: '/reading/' }
+  ];
+
   const shell = ({ title, description, path: urlPath, robots, here, landing, wiki, heroes, sidebar, ogType = 'website', canonical = true, body }) => {
     const hasTerms = body.includes('class="term"');
     const ogBlock = canonical ? `<link rel="canonical" href="${site.url}${urlPath}">
@@ -282,13 +288,20 @@ ${description ? `<meta property="og:description" content="${esc(description)}">\
 <meta property="og:image:height" content="625">
 <meta name="twitter:card" content="summary_large_image">
 ` : '';
-    const navHtml = site.nav.map(item => `<a href="${item.path}"${item.path === here ? ' aria-current="page"' : ''}>${esc(item.label)}</a>`).join('\n    ');
+    const minNavHtml = minimalNavItems.map(item => `<a href="${item.path}"${item.path === here ? ' aria-current="page"' : ''}>${esc(item.label)}</a>`).join('\n      ');
     const inner = landing
       ? body
       : wiki
-        ? fill(wikiTpl, { lemniscate: LEMNISCATE, siteName: esc(site.name), nav: navHtml, sidebar: sidebar || '', body, email: esc(site.email) })
-        : fill(subpageTpl, { lemniscate: LEMNISCATE, siteName: esc(site.name), nav: navHtml, body, email: esc(site.email) });
-    const bodyCls = landing ? ' class="is-home"' : wiki ? ' class="is-wiki"' : heroes ? ' class="is-heroes"' : '';
+        ? fill(wikiTpl, { minNav: minNavHtml, sidebar: sidebar || '', body, email: esc(site.email) })
+        : fill(subpageTpl, { minNav: minNavHtml, body, email: esc(site.email) });
+    const bodyCls = landing
+      ? ' class="is-home"'
+      : heroes
+        ? ' class="is-heroes"'
+        : wiki
+          ? ' class="is-wiki is-minimal"'
+          : ' class="is-minimal"';
+    const tickerTag = landing ? '<script defer src="/ticker.js"></script>\n' : '';
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -302,8 +315,7 @@ ${themeScript}${hasTerms ? `\n${tipScript}` : ''}${wiki ? `\n${wikiScript}` : ''
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(site.name)}" href="/feed.xml">
 <style>${css}</style>
-<script defer src="/ticker.js"></script>
-<script type="speculationrules">${specRules}</script>
+${tickerTag}<script type="speculationrules">${specRules}</script>
 </head>
 <body id="top"${bodyCls}>
 ${inner}
@@ -434,49 +446,75 @@ ${inner}
     add(p.path, shell({
       title: `${p.title} — ${site.name}`, description: p.description, path: p.path, robots: p.robots,
       here: p.archived ? '/archive/' : p.path,
-      body: `<h1>${esc(p.title)}</h1>\n${p.archived ? '<p class="meta"><a href="/archive/">Archived</a></p>\n' : ''}<div class="prose">\n${p.html}</div>`
+      body: `<article class="w-article">\n<header class="w-header">\n<h1>${esc(p.title)}</h1>\n${p.archived ? '<span class="w-date"><a href="/archive/">Archived</a></span>\n' : ''}</header>\n<div class="w-body">\n${p.html}</div>\n</article>`
     }), p.robots, p.unlisted);
   }
 
   // Projects & Writing collections
-  for (const { col, introHtml, introText, docs } of loaded) {
+  for (const { col, introText, docs } of loaded) {
     const visible = docs.filter(d => !d.unlisted && !d.archived);
     const archived = docs.filter(d => !d.unlisted && d.archived);
+    if (col.dir === 'writing') {
+      const writingRows = visible.map(d =>
+        `<article class="w-row"><a class="w-row-title" href="${d.path}">${esc(d.title)}</a><time class="w-row-date" datetime="${d.date}">${formatDate(d.date)}</time></article>`
+      ).join('\n');
+      add(col.index, shell({
+        title: `${col.title} — ${site.name}`, description: introText, path: col.index, here: col.index,
+        body: `<h1 class="w-index-title">Posts</h1>\n<div class="w-posts">\n${writingRows}\n</div>${archived.length ? `\n<p class="w-archive"><a href="/archive/">${archived.length} archived →</a></p>` : ''}`
+      }));
+
+      docs.forEach(doc => {
+        add(doc.path, shell({
+          title: `${doc.title} — ${site.name}`, description: doc.description, path: doc.path, robots: doc.robots,
+          here: doc.archived ? '/archive/' : col.index, ogType: 'article',
+          body: `<article class="w-article">\n<header class="w-header">\n<h1>${esc(doc.title)}</h1>\n<time class="w-date" datetime="${doc.date}">${formatDate(doc.date)}</time>\n</header>\n<div class="w-body">\n${doc.html}</div>\n</article>`
+        }), doc.robots, doc.unlisted);
+      });
+      continue;
+    }
+
+    const projectRows = visible.map(d => {
+      const side = d.url
+        ? `<a class="w-row-meta" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(host(d.url))}</a>`
+        : d.download ? `<span class="w-row-meta">macOS app</span>` : '';
+      return `<article class="w-row"><a class="w-row-title" href="${d.path}">${esc(d.title)}</a>${side}</article>`;
+    }).join('\n');
     add(col.index, shell({
       title: `${col.title} — ${site.name}`, description: introText, path: col.index, here: col.index,
-      body: `<h1>${esc(col.title)} <span class="count">${visible.length}</span></h1>\n${intro(introHtml)}<ul class="rows${col.showDate ? ' dated' : ''}">\n${visible.map(d => row(d, col)).join('\n')}\n</ul>${archived.length ? `\n<p class="archive-note"><a href="/archive/">${archived.length} archived →</a></p>` : ''}`
+      body: `<h1 class="w-index-title">${esc(col.title)}</h1>\n<div class="w-posts">\n${projectRows}\n</div>${archived.length ? `\n<p class="w-archive"><a href="/archive/">${archived.length} archived →</a></p>` : ''}`
     }));
 
     docs.forEach(doc => {
-      const group = doc.archived ? archived : visible;
-      const idx = group.indexOf(doc);
-      const before = idx > 0 ? group[idx - 1] : null;
-      const after = idx >= 0 && idx < group.length - 1 ? group[idx + 1] : null;
-      const [first, second] = col.showDate ? ['Newer', 'Older'] : ['Previous', 'Next'];
-      const pLink = (d, label, rel) => (d ? `<a href="${d.path}" rel="${rel}"><span>${label}</span>${esc(d.title)}</a>` : '<span></span>');
-      const metaParts = col.showDate
-        ? [doc.archived && '<a href="/archive/">Archived</a>', `<time datetime="${doc.date}">${formatDate(doc.date)}</time>`, `${doc.minutes} min read`, doc.tags.length && tagLinks(doc.tags)]
-        : [doc.archived && '<a href="/archive/">Archived</a>', doc.url && `<a class="out" href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))}</a>`, doc.download && `<a href="${esc(doc.download)}" download>macOS (.dmg)</a>`, doc.description && esc(doc.description)];
-      const toc = doc.headings.length < 3 ? '' : `<nav class="toc" aria-label="Contents">\n<p>Contents</p>\n<ol>\n${doc.headings.map(h => `<li><a href="#${h.id}">${esc(h.text)}</a></li>`).join('\n')}\n</ol>\n</nav>\n`;
+      const metaParts = [
+        doc.archived && '<a href="/archive/">Archived</a>',
+        doc.url && `<a href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(host(doc.url))} ↗</a>`,
+        doc.download && `<a href="${esc(doc.download)}" download>macOS (.dmg)</a>`
+      ].filter(Boolean);
       add(doc.path, shell({
         title: `${doc.title} — ${site.name}`, description: doc.description, path: doc.path, robots: doc.robots,
-        here: doc.archived ? '/archive/' : col.index, ogType: col.showDate ? 'article' : 'website',
-        body: `<article>\n<h1>${esc(doc.title)}</h1>\n<p class="meta">${metaParts.filter(Boolean).join(' · ')}</p>\n${toc}<div class="prose">\n${doc.html}</div>\n</article>\n<nav class="pager" aria-label="More ${col.title.toLowerCase()}">\n${pLink(before, first, 'prev')}\n${doc.archived ? '<a href="/archive/">Archive</a>' : `<a href="${col.index}">All ${col.title.toLowerCase()}</a>`}\n${pLink(after, second, 'next')}\n</nav>`
+        here: doc.archived ? '/archive/' : col.index, ogType: 'website',
+        body: `<article class="w-article">\n<header class="w-header">\n<h1>${esc(doc.title)}</h1>\n${metaParts.length ? `<div class="w-date">${metaParts.join(' · ')}</div>\n` : ''}</header>\n<div class="w-body">\n${doc.html}</div>\n</article>`
       }), doc.robots, doc.unlisted);
     });
   }
 
   // Archive (from layout/archive.html)
   const archiveSections = [];
-  if (archivedProjects.length) archiveSections.push(`<section>\n<h2>Projects <span class="count">${archivedProjects.length}</span></h2>\n<ul class="rows">\n${archivedProjects.map(d => row(d, projectsData.col)).join('\n')}\n</ul>\n</section>`);
-  if (archivedWriting.length) archiveSections.push(`<section>\n<h2>Writing <span class="count">${archivedWriting.length}</span></h2>\n<ul class="rows dated">\n${archivedWriting.map(d => row(d, writingData.col)).join('\n')}\n</ul>\n</section>`);
-  if (archivedPages.length) archiveSections.push(`<section>\n<h2>Pages <span class="count">${archivedPages.length}</span></h2>\n<ul class="rows">\n${archivedPages.map(d => `<li><a class="title" href="${d.path}">${esc(d.title)}</a>${d.description ? `<p>${esc(d.description)}</p>` : ''}</li>`).join('\n')}\n</ul>\n</section>`);
+  if (archivedProjects.length) {
+    archiveSections.push(`<section class="w-section">\n<h2 class="w-subhead">Projects</h2>\n<div class="w-posts">\n${archivedProjects.map(d => `<article class="w-row"><a class="w-row-title" href="${d.path}">${esc(d.title)}</a>${d.url ? `<a class="w-row-meta" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(host(d.url))}</a>` : ''}</article>`).join('\n')}\n</div>\n</section>`);
+  }
+  if (archivedWriting.length) {
+    archiveSections.push(`<section class="w-section">\n<h2 class="w-subhead">Writing</h2>\n<div class="w-posts">\n${archivedWriting.map(d => `<article class="w-row"><a class="w-row-title" href="${d.path}">${esc(d.title)}</a><time class="w-row-date" datetime="${d.date}">${formatDate(d.date)}</time></article>`).join('\n')}\n</div>\n</section>`);
+  }
+  if (archivedPages.length) {
+    archiveSections.push(`<section class="w-section">\n<h2 class="w-subhead">Pages</h2>\n<div class="w-posts">\n${archivedPages.map(d => `<article class="w-row"><a class="w-row-title" href="${d.path}">${esc(d.title)}</a></article>`).join('\n')}\n</div>\n</section>`);
+  }
   add('/archive/', shell({
     title: `Archive — ${site.name}`, description: `Older projects, writing, and experiments from ${site.name}.`,
     path: '/archive/', here: '/archive/',
     body: fill(archiveTpl, {
       count: archivedProjects.length + archivedWriting.length + archivedPages.length,
-      sections: archiveSections.length ? archiveSections.join('\n') : '<p class="meta">Nothing archived yet.</p>'
+      sections: archiveSections.length ? archiveSections.join('\n') : '<p class="w-date">Nothing archived yet.</p>'
     })
   }));
 
@@ -563,17 +601,17 @@ ${heroChapters}
   add('/now/', shell({
     title: `${nowParsed.data.title || 'Now'} — ${site.name}`, description: nowParsed.data.description || stripTags(nowIntroHtml) || undefined,
     path: '/now/', here: '/now/',
-    body: `<h1>${esc(nowParsed.data.title || 'Now')}</h1>\n${intro(nowIntroHtml)}${nowDocs.map(e => `<section class="entry" id="${e.slug}">\n<h2><a href="#${e.slug}">${formatDate(e.date)}</a></h2>\n<div class="prose">\n${e.html}</div>\n</section>`).join('\n')}`
+    body: `<article class="w-article">\n<header class="w-header">\n<h1>${esc(nowParsed.data.title || 'Now')}</h1>\n</header>\n${nowIntroHtml ? `<div class="w-body w-intro">${nowIntroHtml}</div>\n` : ''}${nowDocs.map(e => `<section class="w-entry" id="${e.slug}">\n<h2><a href="#${e.slug}">${formatDate(e.date)}</a></h2>\n<div class="w-body">\n${e.html}</div>\n</section>`).join('\n')}\n</article>`
   }));
 
   add('/site.html', shell({
     title: `Index — ${site.name}`, description: `Index page for ${site.name}.`, path: '/site.html', here: '/site.html',
-    body: `<h1>Index</h1>\n<ul class="tree">\n${branch('Home', '/')}\n${branch('Now', '/now/', nowDocs.map(d => [formatDate(d.date), `/now/#${d.slug}`]), 'inline')}\n${branch('Projects', '/projects/', projects.map(d => [d.title, d.path]))}\n${branch('Writing', '/writing/', writing.map(d => [d.title, d.path]))}\n${branch('Reading', '/reading/')}\n${branch('Heroes', '/heroes.html')}\n${branch('Health', '/health/')}\n${branch('Archive', '/archive/', [...archivedProjects, ...archivedWriting, ...archivedPages].map(d => [d.title, d.path]))}\n${activePages.map(d => branch(d.title, d.path)).join('\n')}\n${branch('Tags', '/tags/', tags.map(g => [g.tag, `/tags/#${slugify(g.tag)}`]), 'inline')}\n${branch('Feed', '/feed.xml')}\n${branch('Elsewhere', '', [...site.links.map(l => [l.label, l.url]), ['Email', `mailto:${site.email}`]])}\n</ul>`
+    body: `<h1 class="w-index-title">Index</h1>\n<ul class="w-tree">\n${branch('Home', '/')}\n${branch('Now', '/now/', nowDocs.map(d => [formatDate(d.date), `/now/#${d.slug}`]), 'inline')}\n${branch('Projects', '/projects/', projects.map(d => [d.title, d.path]))}\n${branch('Writing', '/writing/', writing.map(d => [d.title, d.path]))}\n${branch('Reading', '/reading/')}\n${branch('Heroes', '/heroes.html')}\n${branch('Health', '/health/')}\n${branch('Archive', '/archive/', [...archivedProjects, ...archivedWriting, ...archivedPages].map(d => [d.title, d.path]))}\n${activePages.map(d => branch(d.title, d.path)).join('\n')}\n${branch('Tags', '/tags/', tags.map(g => [g.tag, `/tags/#${slugify(g.tag)}`]), 'inline')}\n${branch('Feed', '/feed.xml')}\n${branch('Elsewhere', '', [...site.links.map(l => [l.label, l.url]), ['Email', `mailto:${site.email}`]])}\n</ul>`
   }));
 
   add('/tags/', shell({
     title: `Tags — ${site.name}`, description: `Everything on ${site.name} by tag.`, path: '/tags/', here: '/writing/',
-    body: `<h1>Tags</h1>\n${tags.map(g => `<section class="tag" id="${slugify(g.tag)}">\n<h2>${esc(g.tag)} <span class="count">${g.docs.length}</span></h2>\n<ul class="rows dated">\n${g.docs.map(d => `<li><time datetime="${d.date}">${formatMonth(d.date)}</time><a class="title" href="${d.path}">${esc(d.title)}</a><span class="size">${d.minutes} min</span></li>`).join('\n')}\n</ul>\n</section>`).join('\n')}`
+    body: `<h1 class="w-index-title">Tags</h1>\n${tags.map(g => `<section class="w-section" id="${slugify(g.tag)}">\n<h2 class="w-subhead">${esc(g.tag)}</h2>\n<div class="w-posts">\n${g.docs.map(d => `<article class="w-row"><a class="w-row-title" href="${d.path}">${esc(d.title)}</a><time class="w-row-date" datetime="${d.date}">${formatDate(d.date)}</time></article>`).join('\n')}\n</div>\n</section>`).join('\n')}`
   }));
 
   if (fs.existsSync(path.join(readingDir, 'index.html'))) listed.push('/reading/');
@@ -965,7 +1003,7 @@ ${recentHtml}`;
 
   add('/404.html', shell({
     title: `Not found — ${site.name}`, path: '/404.html', robots: 'noindex', canonical: false, here: '',
-    body: `<h1>Not found</h1>\n<p>Nothing lives at this address. Return <a href="/">home</a> or view the <a href="/site.html">index</a>.</p>`
+    body: `<article class="w-article">\n<header class="w-header">\n<h1>Not found</h1>\n</header>\n<div class="w-body">\n<p>Nothing lives at this address. Return <a href="/">home</a> or view the <a href="/site.html">index</a>.</p>\n</div>\n</article>`
   }));
 
   // Legacy /library/ → /reading/ redirect
