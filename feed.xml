@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://isaacmp.xyz/">
+<title>Isaac Morris-Perrott</title>
+<link href="https://isaacmp.xyz/"/>
+<link rel="self" href="https://isaacmp.xyz/feed.xml"/>
+<id>https://isaacmp.xyz/</id>
+<updated>2026-08-19T00:00:00Z</updated>
+<author><name>Isaac Morris-Perrott</name></author>
+<entry>
+<title>Dust mites</title>
+<link href="https://isaacmp.xyz/writing/dust-mites.html"/>
+<id>https://isaacmp.xyz/writing/dust-mites.html</id>
+<updated>2026-08-19T00:00:00Z</updated>
+<summary>Some thoughts on dust mites and the things that helped me.</summary>
+<content type="html">&lt;p&gt;One of the most immediately beneficial health interventions that I have done was done by implementing a few very simple changes. For a long time I have had this problem where I wake up basically every single morning and I just feel groggy and terrible. I had this congestion in my head and my nose and it made my whole head feel full and brain foggy and it was just no good. It would also take a very long time to go away so my mornings were basically just wasted away trying to feel better. 
+I had a few theories as to what it might be and I thought it was due to something I was eating before bed but after trialling different meals, it was always the same so I gave up on that idea. I thought it was dust mites so I got dust mite bedding but didn’t notice much, I thought it was a metabolism thing but increasing my metabolism didn’t seem to make it go away. It went on like this for months but then I was doing a bit more research and everything seemed to be lining up with a dust mite allergy/ sensitivity again and since I’ve always had issues with dust I thought I would take it more seriously so I washed all the dust mite protection bedding in hot water and a mite/ mold cleaner and used both my mite free pillowcases and even ran two air purifiers right next to my bed. When I woke up the next morning I knew right away that it worked. I felt completely different. Since then I have kept up with vacuuming the bedroom very often and keeping the mite free bedding very clean by washing it weekly as well as running two air purifiers on each of our bedside tables and I haven&amp;#39;t had the problem ever since. It&amp;#39;s great.&lt;/p&gt;
+&lt;p&gt;I have a checklist of a few things to keep up with to ensure dust mites cannot mess up my head again:&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Dust Mite Checklist&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;One-time Setup&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Full zippered dust-mite fitted mattress encasement &lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Dust-mite pillow protectors on both pillows&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Full zippered dust-mite doona encasement fitted&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Air purifier set up and running in bedroom&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Dehumidifier if needed&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Daily&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Air purifier running (especially overnight)&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Humidity kept between 35–50%&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Saline nasal irrigation (if needed)&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Head slightly elevated while sleeping&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Good hydration during the day&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Shower before bed and wear clean (or no) clothes to bed&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Weekly&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Wash all bedding in hottest water possible (≥54–60°C)&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; HEPA vacuum carpet thoroughly (under &amp;amp; around bed)&lt;/li&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Vacuum air filters&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;6 Months&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;input disabled=&quot;&quot; type=&quot;checkbox&quot;&gt; Replace air filters&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;I have &lt;a href=&quot;https://shopau.neilmed.com/products/sinus-rinse-kit&quot;&gt;this&lt;/a&gt; nasal irrigation device to help flush anything out morning and night to help with sleep and to remove anything that got into me during sleep.&lt;/p&gt;
+</content>
+</entry>
+<entry>
+<title>The human body should not be an ecosystem</title>
+<link href="https://isaacmp.xyz/writing/the-body-should-not-be-an-ecosystem.html"/>
+<id>https://isaacmp.xyz/writing/the-body-should-not-be-an-ecosystem.html</id>
+<updated>2026-08-13T00:00:00Z</updated>
+<summary>Thoughts on the body vs nature vs machines and understanding</summary>
+<content type="html">&lt;h2&gt;We let random organisms live inside of us&lt;/h2&gt;
+&lt;p&gt;There seems to be a lot of people who think of the body not like a machine with inputs that we should know → leading to outputs that we understand ← but as an ecosystem. They speak of the gut as a wild environment that we should tame and feed but never fully control. They don’t say this with a frown however, this is a good thing to them. Some people love feeling as if we have some connection to nature in that way, or that there are just things that we cannot control or understand but must learn to live with.
+This is, of course, not the case. It may be true that due to our still very primitive circumstances and ways of living, our bodies are a mess of bacteria, viruses, waste products and the like. But it need not be the case. We &lt;em&gt;can&lt;/em&gt; and &lt;strong&gt;should&lt;/strong&gt; understand our bodies better in an effort to overcome the problems they present to us. To transcend into people that can operate outside of the coercion of the body – not to lose our senses or abilities that our physical bodies allow, but to control them. To choose what happens when, and why.&lt;/p&gt;
+</content>
+</entry>
+</feed>

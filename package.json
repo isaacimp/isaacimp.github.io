@@ -1,12 +1,13 @@
 {
   "name": "personal-website",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "isaacmp.xyz: markdown in content/ + html in layout/ built into dist/ by build.js",
+  "description": "isaacmp.xyz — standalone plain HTML pages + optional Writing & Health Markdown helpers",
   "scripts": {
-    "build": "node build.js",
-    "dev": "node build.js --dev",
-    "studio": "python3 hero-studio.py --open"
+    "dev": "node tools/serve.js",
+    "writing": "node tools/build-writing.js",
+    "health": "node tools/build-health.js",
+    "studio": "python3 tools/hero-studio.py --open"
   },
   "author": "",
   "license": "ISC",

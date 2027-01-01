@@ -1,31 +1,25 @@
 # isaacmp.xyz
 
-Static personal website built from Markdown (`content/`) + plain HTML layouts (`layout/`) + standalone Cloudflare D1 reading page (`reading/`).
+Plain static HTML website — **zero build step required** to edit pages, create brand-new standalone pages, or deploy to GitHub Pages.
 
-## Folder map
+## Folder map (what you see = what goes live)
 
-```text
-content/     All your writing, projects, health wiki, now log, bio, links, images, PDFs, downloads
-layout/      Plain HTML templates (home.html, archive.html, subpage.html, wiki.html) and style.css
-reading/     Standalone /reading/ bookshelf app + its Cloudflare Worker (worker.js, schema.sql)
-build.js     Builds dist/ and runs the local dev server (you rarely need to touch this)
-```
+- `index.html` + `home.css` — Homepage (Cenotaph, Day/Night dome, orbital links)
+- `heroes.html` + `heroes.css` — Intellectual Heroes poster deck (`img/heroes/*.svg`)
+- `reading/` — Standalone visual bookshelf (`index.html`, `style.css`, `app.js`)
+- `writing/` — Minimal essays (`page.css`) + optional Markdown sources in `writing/posts/`
+- `projects/` — Minimal project pages (`page.css`)
+- `health/` — Health wiki (`wiki.css`) + Markdown notes with `[[wikilinks]]` in `health/notes/`
+- `now/index.html`, `uses.html`, `bookmarks.html`, `archive/index.html`, `site.html` — Plain HTML pages (`page.css`)
+- `img/`, `pdfs/`, `downloads/` — Static files
+- `drafts/` — Local gitignored drafts (never deployed)
+- `tools/` — Optional helper scripts (never deployed)
 
-## Where to change things
+## Everyday workflow
 
-- **Post a Now update:** `content/now.md` (add a new `## YYYY-MM-DD` heading at the top)
-- **Add / edit a project:** `content/projects/*.md` (add `archived: true` to move it to `/archive/`)
-- **Add / edit writing:** `content/writing/*.md` (add `archived: true` to archive, or `unlisted: true` for drafts)
-- **Edit homepage bio, Uses, or Bookmarks:** `content/index.md`, `content/uses.md`, `content/bookmarks.md`
-- **Change nav links, email, location, or social links:** `content/site.json`
-- **Move links or edit HTML layout:** `layout/home.html`, `layout/archive.html`, `layout/subpage.html`
-- **Change colors, fonts, or spacing:** `layout/style.css`
-- **Add / edit Health Wiki entries:** `content/health/*.md` (copy `_template.md`, link pages with `[[Topic]]`, auto-generates backlinks & search at `/health/`; add `{"label": "Health", "path": "/health/"}` to `content/site.json` when ready to link it publicly)
-- **Add / edit books, covers, or notes:** https://isaacmp.xyz/reading/?edit
-
-## Commands
-
-```bash
-npm run dev    # local preview at http://localhost:8000 (auto-rebuilds on save)
-npm run build  # builds dist/ (GitHub Actions runs this automatically on git push)
-```
+- **Preview locally:** `npm run dev` → opens at `http://localhost:8000`
+- **Edit any page:** Open its `.html` or `.css` file, save, refresh browser, `git push`.
+- **Create a totally different new page:** Make a new folder (e.g. `music/index.html` + `music/style.css`) and link to it — it's 100% isolated from the rest of the site.
+- **Add a writing post (optional Markdown helper):** Write a `.md` file in `writing/posts/` and run `npm run writing` (or just write plain HTML directly in `writing/`).
+- **Add a health wiki note:** Write a `.md` file in `health/notes/` (supports `[[wikilinks]]` & backlinks) and run `npm run health`.
+- **Make a hero portrait SVG:** Double-click `Hero Studio.command` (or run `npm run studio`) — saves directly to `img/heroes/<slug>.svg` with no rebuild needed.

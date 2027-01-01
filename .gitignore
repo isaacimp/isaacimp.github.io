@@ -1,7 +1,6 @@
 node_modules/
-dist/
+drafts/
 *.tmp
 layout-shots/
 .DS_Store
-content/in-progress/
 __pycache__/

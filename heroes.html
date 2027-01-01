@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intellectual Heroes — Isaac</title>
+<meta name="description" content="People whose ideas shaped how I think about nature, knowledge, progress, the universe, and our place in it.">
+<link rel="canonical" href="https://isaacmp.xyz/heroes.html">
+<meta property="og:site_name" content="Isaac Morris-Perrott">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Intellectual Heroes — Isaac">
+<meta property="og:description" content="People whose ideas shaped how I think about nature, knowledge, progress, the universe, and our place in it.">
+<meta property="og:url" content="https://isaacmp.xyz/heroes.html">
+<meta property="og:image" content="https://isaacmp.xyz/img/cenotaph-day.jpg">
+<meta property="og:image:width" content="1120">
+<meta property="og:image:height" content="625">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<script src="/theme.js"></script>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const cards = [...document.querySelectorAll('.hero-card')];
+  const stops = [...document.querySelectorAll('.hero-snap-stop')];
+  const dots = [...document.querySelectorAll('.hero-rail a')];
+  if (!cards.length) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tops = [], cur = -1, raf = 0;
+
+  const measure = () => {
+    const deck = document.querySelector('.heroes-deck');
+    const vh = innerHeight || 900;
+    const isMobile = matchMedia('(max-width: 52rem)').matches;
+    let y = deck ? deck.offsetTop : 0;
+    tops = cards.map((c, i) => {
+      const t = y, h = c.offsetHeight;
+      c.style.top = isMobile ? '' : Math.min(0, Math.round(vh - h)) + 'px';
+      if (stops[i]) stops[i].style.height = h + 'px';
+      y += h;
+      return t;
+    });
+  };
+  const sync = () => {
+    raf = 0;
+    const probe = scrollY + (innerHeight || 900) * 0.45;
+    let idx = 0;
+    for (let i = 0; i < tops.length; i++) if (probe >= tops[i]) idx = i;
+    if (idx === cur) return;
+    cur = idx;
+    const id = cards[idx]?.dataset.hero;
+    if (id) dots.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + id));
+  };
+  const jumpTo = i => {
+    measure();
+    const k = Math.max(0, Math.min(cards.length - 1, i));
+    window.scrollTo({ top: tops[k], behavior: reduced ? 'auto' : 'smooth' });
+    const id = cards[k]?.dataset.hero;
+    if (id && history.replaceState) history.replaceState(null, '', '#' + id);
+  };
+
+  measure(); sync();
+  addEventListener('load', () => { measure(); sync(); });
+  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+  addEventListener('resize', () => { measure(); sync(); });
+  document.querySelectorAll('.heroes-index a[href^="#"], .hero-rail a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const i = cards.findIndex(c => '#' + c.dataset.hero === a.getAttribute('href'));
+      if (i < 0) return;
+      e.preventDefault();
+      jumpTo(i);
+    });
+  });
+  document.addEventListener('keydown', e => {
+    const a = document.activeElement;
+    if (a?.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(a?.tagName || '') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); jumpTo((cur < 0 ? 0 : cur) + 1); }
+    else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); jumpTo((cur < 0 ? 0 : cur) - 1); }
+  });
+});
+</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/atom+xml" title="Isaac" href="/feed.xml">
+<link rel="stylesheet" href="/heroes.css">
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="w-nav">
+  <a class="w-home" href="/" aria-label="Home" title="Home">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 9.5L12 3l9 6.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.5z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+  </a>
+  <div class="w-nav-right">
+    <nav class="w-links" aria-label="Navigation">
+      <a href="/writing/">Writing</a>
+      <a href="/projects/">Projects</a>
+      <a href="/reading/">Reading</a>
+    </nav>
+    <span class="w-sep" aria-hidden="true">|</span>
+    <button class="w-mode plate-toggle" type="button" aria-label="Toggle light and dark theme" title="Toggle theme" data-switch>
+      <svg class="w-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <line x1="12" y1="2" x2="12" y2="4"/>
+        <line x1="12" y1="20" x2="12" y2="22"/>
+        <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/>
+        <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/>
+        <line x1="2" y1="12" x2="4" y2="12"/>
+        <line x1="20" y1="12" x2="22" y2="12"/>
+        <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/>
+        <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/>
+      </svg>
+      <svg class="w-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+<main id="main" class="w-main">
+<nav class="hero-rail" aria-label="Chapters">
+  <a href="#heroes-cover" class="is-active" aria-label="Intro" title="Intro">00</a>
+  <a href="#david-deutsch" aria-label="David Deutsch" title="David Deutsch">01</a>
+  <a href="#isaac-newton" aria-label="Isaac Newton" title="Isaac Newton">02</a>
+</nav>
+<div class="heroes-deck">
+<div class="hero-snap-track" aria-hidden="true">
+  <div class="hero-snap-stop" id="heroes-cover"></div>
+  <div class="hero-snap-stop" id="david-deutsch"></div>
+  <div class="hero-snap-stop" id="isaac-newton"></div>
+</div>
+<section class="hero-card heroes-lead is-in" data-hero="heroes-cover" style="z-index:1">
+  <h1>Intellectual Heroes</h1>
+  <div class="heroes-intro"><p>Thinkers I admire.</p></div>
+  <nav class="heroes-index" aria-label="Jump to person">
+      <a href="#david-deutsch"><span class="hero-idx-num">01</span>David Deutsch</a>
+      <a href="#isaac-newton"><span class="hero-idx-num">02</span>Isaac Newton</a>
+  </nav>
+</section>
+<section class="hero-card hero-chapter" data-hero="david-deutsch" data-side="left" style="--h-bg:#F6BE00;--h-ink:#111111;--h-acc:#183BE0;z-index:2">
+  <span class="hero-bg-num" aria-hidden="true">01</span>
+  <div class="hero-stage">
+    <div class="hero-figure">
+      <img class="hero-art" src="/img/heroes/david-deutsch.svg" width="500" height="500" alt="david deutsch" decoding="async">
+    </div>
+    <div class="hero-copy">
+      <div class="hero-num-tag">01</div>
+      <h2 class="hero-name">David Deutsch</h2>
+      <div class="hero-prose">
+<p>I first read Davids book: The Beginning of Infinity just after coming out of high school and it was the first book of ideas and philosophy to really capture me in a way that none have done since. It&#39;s one of those things where when you read a passage I just kept thinking to myself &quot;OF COURSE! WHY DIDN&#39;T I THINK OF THAT BEFORE&quot;. It&#39;s not that the ideas presented are obvious, and many do take some time to fully understand, but they are stated and explained more clearly then anywhere else I have seen.</p>
+<p>All problems not forbidden by the laws of nature are possible given the right knowledge.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="hero-card hero-chapter" data-hero="isaac-newton" data-side="right" style="--h-bg:#183BE0;--h-ink:#FFFDF6;--h-acc:#FFD84D;z-index:3">
+  <span class="hero-bg-num" aria-hidden="true">02</span>
+  <div class="hero-stage">
+    <div class="hero-figure">
+      <img class="hero-art" src="/img/heroes/isaac-newton.svg" width="500" height="500" alt="isaac newton" decoding="async">
+    </div>
+    <div class="hero-copy">
+      <div class="hero-num-tag">02</div>
+      <h2 class="hero-name">Isaac Newton</h2>
+      <div class="hero-prose">
+<p>Isaac Newton might be the greatest scientist of all time. Not only did he make qualitative progress in the very laws of nature, he made great bounds of progress in so many fields and he did so with personal circumstances that might have crushed anybody else.</p>
+<p>The thing I admire most about Newton was his seemlingly pure and unwavering curiosity and desire to solve problems with no regards to very much else at all and without personal gain (at least at first).</p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+</main>
+<footer class="w-foot" aria-label="Links">
+  <a href="/feed.xml" aria-label="Atom Feed" title="Atom Feed">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 11a9 9 0 0 1 9 9"/>
+      <path d="M4 4a16 16 0 0 1 16 16"/>
+      <circle cx="5" cy="19" r="1"/>
+    </svg>
+  </a>
+  <a href="https://x.com/urbrainonsugar" target="_blank" rel="noopener" aria-label="X" title="X">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+    </svg>
+  </a>
+  <a href="mailto:mail@isaacmp.xyz" aria-label="Email" title="Email">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2"/>
+      <polyline points="3 7 12 13 21 7"/>
+    </svg>
+  </a>
+</footer>
+
+</body>
+</html>
