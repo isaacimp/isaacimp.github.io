@@ -121,18 +121,28 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--w-link); outlin
   display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
   padding: 0.72rem 0; border-bottom: 1px solid var(--w-line);
 }
+.w-row.w-row-grid { display: block; padding: 0; }
+.w-row-link {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.72rem 0;
+  text-decoration: none;
+  color: inherit;
+}
 .w-row-title {
-  display: inline-flex; align-items: center; gap: 0.85rem;
   font: 400 0.98rem/1.45 var(--sans); color: var(--w-text); text-decoration: none; transition: color 0.14s ease;
 }
-.w-row-title:hover { color: var(--w-link); }
+.w-row-title:hover, .w-row-link:hover .w-row-title { color: var(--w-link); }
 .w-row-thumb {
-  width: 2.35rem; height: 2.35rem; flex-shrink: 0;
+  width: 2.5rem; height: 2.5rem; display: block; flex-shrink: 0;
   object-fit: cover; border-radius: 5px;
   border: 1px solid var(--w-line);
   transition: transform 0.18s ease;
 }
-.w-row-title:hover .w-row-thumb { transform: scale(1.05); }
+.w-row-thumb-empty { border-style: dashed; opacity: 0.35; }
+.w-row-link:hover .w-row-thumb { transform: scale(1.05); }
 .w-row-date, .w-row-meta {
   flex-shrink: 0; font: 400 0.9rem/1.45 var(--sans); color: var(--w-muted);
   text-decoration: none; font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -222,6 +232,16 @@ a.w-row-meta:hover { color: var(--w-link); }
   .w-nav { padding: 0.95rem 1.25rem; }
   .w-links { gap: 0.9rem; }
   .w-row { flex-direction: column; align-items: flex-start; gap: 0.25rem; padding: 0.78rem 0; }
+  .w-row.w-row-grid { padding: 0; }
+  .w-row-link {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0.15rem 0.85rem;
+    padding: 0.78rem 0;
+  }
+  .w-row-link .w-row-thumb { grid-row: 1 / -1; align-self: center; }
+  .w-row-link .w-row-title { grid-column: 2; align-self: end; }
+  .w-row-link .w-row-date { grid-column: 2; align-self: start; }
   .w-row-date, .w-row-meta { font-size: 0.84rem; }
   .w-header-has-thumb { gap: 1rem; }
   .w-hero-thumb { width: 4.5rem; height: 4.5rem; }

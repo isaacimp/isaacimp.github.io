@@ -3,7 +3,7 @@ title: The human body should not be an ecosystem
 date: 2026-08-13
 description: Thoughts on the body vs nature vs machines and understanding
 tags: [health, philosophy, transhumanism]
-image: /assets/img/writing/body-eco.png
+image: /assets/img/writing/body-eco.webp
 ---
 ## We let random organisms live inside of us
 There seems to be a lot of people who think of the body not like a machine with inputs that we should know → leading to outputs that we understand ← but as an ecosystem. They speak of the gut as a wild environment that we should tame and feed but never fully control. They don’t say this with a frown however, this is a good thing to them. Some people love feeling as if we have some connection to nature in that way, or that there are just things that we cannot control or understand but must learn to live with.

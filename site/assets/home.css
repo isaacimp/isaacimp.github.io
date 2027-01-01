@@ -258,12 +258,32 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .built-list .desc { color: var(--muted); font-size: 0.96rem; line-height: 1.5; }
 
 .w-list { list-style: none; margin: 0; padding: 0; }
-.w-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.46rem 0; }
-.w-list li:first-child { padding-top: 0; }
-.w-list a { display: inline-flex; align-items: center; gap: 0.65rem; font-weight: 500; text-decoration: none; }
-.w-list a:hover { color: var(--accent); text-decoration: underline var(--highlight) 2px; text-underline-offset: 0.2em; }
-.w-list .w-thumb { width: 1.75rem; height: 1.75rem; flex-shrink: 0; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
-.w-list .date { font: 400 0.76rem/1 var(--ui); color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.w-list li { border-bottom: 1px solid var(--line); }
+.w-list li:last-child { border-bottom: 0; }
+.w-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 0;
+  text-decoration: none;
+  color: inherit;
+}
+.w-list li:first-child .w-item { padding-top: 0.15rem; }
+.w-list li:last-child .w-item { padding-bottom: 0.15rem; }
+.w-item.w-item-has-thumb { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
+.w-thumb {
+  width: 2.5rem; height: 2.5rem;
+  display: block; flex-shrink: 0;
+  object-fit: cover; border-radius: 5px;
+  border: 1px solid var(--line);
+  transition: transform 0.18s ease;
+}
+.w-thumb-empty { border-style: dashed; opacity: 0.35; }
+.w-item-title { font-weight: 500; line-height: 1.38; color: var(--fg); transition: color 0.15s ease; }
+.w-item:hover .w-item-title { color: var(--accent); text-decoration: underline var(--highlight) 2px; text-underline-offset: 0.2em; }
+.w-item:hover .w-thumb { transform: scale(1.04); }
+.w-item .date { font: 400 0.76rem/1 var(--ui); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Directory Footer */
 .folio-foot { margin-top: 0.25rem; border-top: 1px solid var(--fg); }
@@ -303,6 +323,14 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   .foot-col, .foot-col:first-child { padding: 0; border-left: 0; }
   .foot-col:last-child { padding-top: 1rem; border-top: 1px solid var(--line); }
   .foot-list-2col { gap: 0.4rem 1.25rem; }
-  .w-list li { flex-direction: column; gap: 0.15rem; }
+  .w-item { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+  .w-item.w-item-has-thumb {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0.18rem 0.85rem;
+  }
+  .w-item.w-item-has-thumb .w-thumb { grid-row: 1 / -1; align-self: center; }
+  .w-item.w-item-has-thumb .w-item-title { grid-column: 2; align-self: end; }
+  .w-item.w-item-has-thumb .date { grid-column: 2; align-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { .star { animation: none; opacity: 0.6; } }

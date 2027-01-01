@@ -142,9 +142,15 @@ ${post.html}</div>
 }
 
 const visible = posts.filter(p => !p.unlisted && !p.archived);
+const anyThumb = visible.some(d => d.image);
 const rows = visible.map(d => {
-  const thumb = d.image ? `<img class="w-row-thumb" src="${esc(d.image)}" width="40" height="40" alt="" loading="lazy" decoding="async">` : '';
-  return `<article class="w-row${d.image ? ' w-row-has-thumb' : ''}"><a class="w-row-title" href="${d.path}">${thumb}<span>${esc(d.title)}</span></a><time class="w-row-date" datetime="${d.date}">${formatDate(d.date)}</time></article>`;
+  const thumb = d.image
+    ? `<img class="w-row-thumb" src="${esc(d.image)}" width="40" height="40" alt="" loading="lazy" decoding="async">`
+    : (anyThumb ? `<span class="w-row-thumb w-row-thumb-empty" aria-hidden="true"></span>` : '');
+  if (anyThumb) {
+    return `<article class="w-row w-row-grid"><a class="w-row-link" href="${d.path}">${thumb}<span class="w-row-title">${esc(d.title)}</span><time class="w-row-date" datetime="${d.date}">${formatDate(d.date)}</time></a></article>`;
+  }
+  return `<article class="w-row"><a class="w-row-title" href="${d.path}">${esc(d.title)}</a><time class="w-row-date" datetime="${d.date}">${formatDate(d.date)}</time></article>`;
 }).join('\n');
 
 fs.writeFileSync(path.join(outDir, 'index.html'), pageShell({
@@ -181,9 +187,13 @@ if (fs.existsSync(homeFile)) {
   const marker = /<!-- writing:start -->[\s\S]*?<!-- writing:end -->/;
   if (marker.test(home)) {
     const shortMonth = iso => { const [y, m] = iso.split('-'); return `${MONTHS[m - 1]} ${y}`; };
-    const homeRows = visible.slice(0, 5).map(d => {
-      const thumb = d.image ? `<img class="w-thumb" src="${esc(d.image)}" width="28" height="28" alt="" loading="lazy" decoding="async">` : '';
-      return `        <li><a href="${d.path}">${thumb}<span>${esc(d.title)}</span></a><span class="date">${shortMonth(d.date)}</span></li>`;
+    const topPosts = visible.slice(0, 5);
+    const homeHasThumb = topPosts.some(d => d.image);
+    const homeRows = topPosts.map(d => {
+      const thumb = d.image
+        ? `<img class="w-thumb" src="${esc(d.image)}" width="40" height="40" alt="" loading="lazy" decoding="async">`
+        : (homeHasThumb ? `<span class="w-thumb w-thumb-empty" aria-hidden="true"></span>` : '');
+      return `        <li><a class="w-item${homeHasThumb ? ' w-item-has-thumb' : ''}" href="${d.path}">${thumb}<span class="w-item-title">${esc(d.title)}</span><span class="date">${shortMonth(d.date)}</span></a></li>`;
     }).join('\n');
     const block = `<!-- writing:start -->\n      <div class="sec-head">\n        <h2>Writing</h2>\n        <a href="/writing/">All (${visible.length})</a>\n      </div>\n      <ul class="w-list">\n${homeRows}\n      </ul>\n      <!-- writing:end -->`;
     fs.writeFileSync(homeFile, home.replace(marker, block));
