@@ -175,4 +175,19 @@ ${d.description ? `<summary>${esc(d.description)}</summary>\n` : ''}<content typ
 `;
 fs.writeFileSync(path.join(siteDir, 'feed.xml'), feed);
 
-console.log(`Built ${posts.length} writing post(s) -> site/writing/ + site/feed.xml`);
+const homeFile = path.join(siteDir, 'index.html');
+if (fs.existsSync(homeFile)) {
+  const home = fs.readFileSync(homeFile, 'utf8');
+  const marker = /<!-- writing:start -->[\s\S]*?<!-- writing:end -->/;
+  if (marker.test(home)) {
+    const shortMonth = iso => { const [y, m] = iso.split('-'); return `${MONTHS[m - 1]} ${y}`; };
+    const homeRows = visible.slice(0, 5).map(d => {
+      const thumb = d.image ? `<img class="w-thumb" src="${esc(d.image)}" width="28" height="28" alt="" loading="lazy" decoding="async">` : '';
+      return `        <li><a href="${d.path}">${thumb}<span>${esc(d.title)}</span></a><span class="date">${shortMonth(d.date)}</span></li>`;
+    }).join('\n');
+    const block = `<!-- writing:start -->\n      <div class="sec-head">\n        <h2>Writing</h2>\n        <a href="/writing/">All (${visible.length})</a>\n      </div>\n      <ul class="w-list">\n${homeRows}\n      </ul>\n      <!-- writing:end -->`;
+    fs.writeFileSync(homeFile, home.replace(marker, block));
+  }
+}
+
+console.log(`Built ${posts.length} writing post(s) -> site/writing/ + site/feed.xml + site/index.html`);
