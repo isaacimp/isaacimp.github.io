@@ -27,7 +27,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(ROOT, "img", "heroes")
+OUT_DIR = os.path.join(ROOT, "site", "assets", "img", "heroes")
 
 PALETTES = {
     "marigold": {
@@ -703,7 +703,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
     </div>
 
     <div class="actions">
-      <button class="btn btn-primary" id="btn-save" disabled>Save SVG to /img/heroes/</button>
+      <button class="btn btn-primary" id="btn-save" disabled>Save SVG to site/assets/img/heroes/</button>
       <div class="btn-row">
         <button class="btn btn-secondary" id="btn-download" disabled>Download .svg</button>
         <button class="btn btn-secondary" id="btn-copy">Copy HTML block</button>
@@ -770,7 +770,7 @@ function updateSnippet() {
   const slug = $("hero-slug").value.trim() || slugify(name);
   const bg = $("c-bg").value.toUpperCase();
   $("poster-name").textContent = name;
-  $("snippet").textContent = `<section class="hero-card hero-chapter" data-hero="${slug}" data-side="left" style="--h-bg:${bg};--h-ink:${currentTextInk};--h-acc:${currentAccent};z-index:4">\n  <span class="hero-bg-num" aria-hidden="true">03</span>\n  <div class="hero-stage">\n    <div class="hero-figure"><img class="hero-art" src="/img/heroes/${slug}.svg" width="500" height="500" alt="${name}"></div>\n    <div class="hero-copy">\n      <div class="hero-num-tag">03</div>\n      <h2 class="hero-name">${name}</h2>\n      <div class="hero-prose"><p>Write here...</p></div>\n    </div>\n  </div>\n</section>`;
+  $("snippet").textContent = `<section class="hero-card hero-chapter" data-hero="${slug}" data-side="left" style="--h-bg:${bg};--h-ink:${currentTextInk};--h-acc:${currentAccent};z-index:4">\n  <span class="hero-bg-num" aria-hidden="true">03</span>\n  <div class="hero-stage">\n    <div class="hero-figure"><img class="hero-art" src="/assets/img/heroes/${slug}.svg" width="500" height="500" alt="${name}"></div>\n    <div class="hero-copy">\n      <div class="hero-num-tag">03</div>\n      <h2 class="hero-name">${name}</h2>\n      <div class="hero-prose"><p>Write here...</p></div>\n    </div>\n  </div>\n</section>`;
 }
 
 function applyColorsLive() {

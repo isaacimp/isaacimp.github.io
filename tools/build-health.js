@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /* Optional Markdown helper for /health/:
-   Turns health/notes/*.md into health/*.html + health/search.json with [[wikilinks]] & backlinks.
-   Run: npm run health */
+   Turns site/health/notes/*.md into site/health/*.html + site/health/search.json with [[wikilinks]] & backlinks.
+   Run: node tools/build-health.js */
 const fs = require('fs');
 const path = require('path');
 const { Marked } = require('marked');
 
-const root = path.resolve(__dirname, '..');
-const notesDir = path.join(root, 'health', 'notes');
-const outDir = path.join(root, 'health');
+const siteDir = path.resolve(__dirname, '..', 'site');
+const notesDir = path.join(siteDir, 'health', 'notes');
+const outDir = path.join(siteDir, 'health');
 const SITE = { name: 'Isaac', author: 'Isaac Morris-Perrott', url: 'https://isaacmp.xyz', email: 'mail@isaacmp.xyz' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -63,10 +63,10 @@ const wikiShell = ({ title, description, urlPath, sidebar, body }) => `<!DOCTYPE
 <title>${esc(title)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">\n` : ''}<link rel="canonical" href="${SITE.url}${urlPath}">
 <meta name="color-scheme" content="light dark">
-<script src="/theme.js"></script>
+<script src="/assets/theme.js"></script>
 <script>${wikiScript}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/assets/page.css">
 <link rel="stylesheet" href="/health/wiki.css">
 </head>
 <body id="top">
@@ -247,4 +247,4 @@ fs.writeFileSync(path.join(outDir, 'search.json'), JSON.stringify(visible.map(d 
   title: d.title, path: d.path, category: d.category, summary: d.summary, protocol: d.protocol, aliases: d.aliases, headings: d.headings.map(h => h.text)
 }))));
 
-console.log(`Built ${docs.length} health wiki note(s) -> health/`);
+console.log(`Built ${docs.length} health wiki note(s) -> site/health/`);

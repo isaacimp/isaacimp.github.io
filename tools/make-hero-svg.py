@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(ROOT, "img", "heroes")
+OUT_DIR = os.path.join(ROOT, "site", "assets", "img", "heroes")
 
 # Curated warm, non-scary 4-tone risograph palettes matching /heroes.html posters
 PALETTES = {

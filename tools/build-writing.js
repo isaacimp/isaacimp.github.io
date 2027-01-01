@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /* Optional Markdown helper for /writing/:
-   Turns writing/posts/*.md into clean plain HTML files + writing/index.html + feed.xml.
-   Run: npm run writing */
+   Turns site/writing/posts/*.md into plain HTML files + site/writing/index.html + site/feed.xml.
+   Run: node tools/build-writing.js */
 const fs = require('fs');
 const path = require('path');
 const { Marked } = require('marked');
 
-const root = path.resolve(__dirname, '..');
-const postsDir = path.join(root, 'writing', 'posts');
-const outDir = path.join(root, 'writing');
+const siteDir = path.resolve(__dirname, '..', 'site');
+const postsDir = path.join(siteDir, 'writing', 'posts');
+const outDir = path.join(siteDir, 'writing');
 const SITE = { name: 'Isaac', author: 'Isaac Morris-Perrott', url: 'https://isaacmp.xyz', email: 'mail@isaacmp.xyz' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -50,10 +50,10 @@ ${description ? `<meta name="description" content="${esc(description)}">\n` : ''
 <meta property="og:title" content="${esc(title)}">
 ${description ? `<meta property="og:description" content="${esc(description)}">\n` : ''}<meta property="og:url" content="${SITE.url}${urlPath}">
 <meta name="color-scheme" content="light dark">
-<script src="/theme.js"></script>
+<script src="/assets/theme.js"></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/atom+xml" title="${esc(SITE.name)}" href="/feed.xml">
-<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/assets/page.css">
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -160,6 +160,6 @@ ${d.description ? `<summary>${esc(d.description)}</summary>\n` : ''}<content typ
 </entry>`).join('\n')}
 </feed>
 `;
-fs.writeFileSync(path.join(root, 'feed.xml'), feed);
+fs.writeFileSync(path.join(siteDir, 'feed.xml'), feed);
 
-console.log(`Built ${posts.length} writing post(s) -> writing/ + feed.xml`);
+console.log(`Built ${posts.length} writing post(s) -> site/writing/ + site/feed.xml`);

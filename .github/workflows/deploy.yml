@@ -26,22 +26,10 @@ jobs:
         run: |
           mkdir -p _site
           rsync -a \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='_site' \
-            --exclude='node_modules' \
-            --exclude='tools' \
-            --exclude='drafts' \
             --exclude='writing/posts' \
             --exclude='health/notes' \
-            --exclude='package.json' \
-            --exclude='package-lock.json' \
-            --exclude='README.md' \
-            --exclude='Hero Studio.command' \
-            --exclude='.gitignore' \
             --exclude='.DS_Store' \
-            --exclude='__pycache__' \
-            ./ _site/
+            site/ _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
